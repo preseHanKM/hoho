@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>호호박사의 과학 놀이터</title>
@@ -201,6 +200,11 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4v
 .xitem.soon h3{color:#8f826a}
 .chip{font-size:13px;padding:3px 10px;border-radius:999px;background:#ece3cf;color:#8f826a}
 
+/* home hero image with progress lights on top */
+.hero{position:relative}
+.hero img{display:block;width:100%;height:auto;max-width:100%}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
 /* home menu: one colour per zone, every experiment a big button */
 .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
 .zone-sec{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
@@ -359,41 +363,8 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4v
     <ellipse cx="-6" cy="-6" rx="3.4" ry="6.5" fill="#fff" opacity=".45"/>
   </symbol>
 
-  <!-- 호호박사: a eurasian eagle-owl (수리부엉이) in a lab coat -->
-  <symbol id="owl" viewBox="0 0 120 150">
-    <path d="M36 40 C30 28 27 18 24 8 C34 14 42 24 46 34 Z" fill="url(#owlDark)" stroke="#4a301a" stroke-width=".9"/>
-    <path d="M84 40 C90 28 93 18 96 8 C86 14 78 24 74 34 Z" fill="url(#owlDark)" stroke="#4a301a" stroke-width=".9"/>
-    <path d="M60 26 C90 26 104 52 104 86 C104 120 86 144 60 144 C34 144 16 120 16 86 C16 52 30 26 60 26 Z" fill="url(#owlBody)" stroke="#5a3b20" stroke-width="1"/>
-    <g stroke="#4a301a" stroke-width=".8" stroke-linecap="round" fill="none" opacity=".75">
-      <path d="M52 31 l-2 5"/><path d="M60 29 l0 5"/><path d="M68 31 l2 5"/><path d="M44 35 l-3 4"/><path d="M76 35 l3 4"/>
-      <path d="M24 72 l-2 5"/><path d="M96 72 l2 5"/><path d="M22 84 l-1 5"/><path d="M98 84 l1 5"/>
-    </g>
-    <ellipse cx="60" cy="104" rx="24" ry="30" fill="#e8d2a6" stroke="#b8956a" stroke-width=".7"/>
-    <g stroke="#7a5230" stroke-width=".9" stroke-linecap="round" fill="none">
-      <path d="M54 86 l-1 7"/><path d="M62 84 l0 8"/><path d="M68 90 l1 7"/><path d="M57 98 l-1 7"/><path d="M65 100 l1 6"/>
-    </g>
-    <path d="M18 94 C18 124 34 145 60 145 C86 145 102 124 102 94 C96 90 88 88 82 88 L66 124 L60 132 L54 124 L38 88 C32 88 24 90 18 94 Z" fill="#f8f7f1" stroke="#b9b2a0" stroke-width="1"/>
-    <path d="M38 88 L50 108 L45 111 M82 88 L70 108 L75 111" fill="none" stroke="#b9b2a0" stroke-width=".9"/>
-    <circle cx="60" cy="138" r="1.7" fill="#d2cbb9" stroke="#a9a290" stroke-width=".5"/>
-    <rect x="72" y="113" width="16" height="11" rx="1.5" fill="none" stroke="#b9b2a0" stroke-width=".9"/>
-    <path d="M76 114 L78.5 101" stroke="#e3b341" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M78.5 101 l.6 -3" stroke="#5a4a30" stroke-width="1.2" stroke-linecap="round"/>
-    <path d="M18 94 C10 104 8 122 14 134 C20 132 26 126 28 118 C26 108 24 100 18 94 Z" fill="#f2f0e8" stroke="#b9b2a0" stroke-width=".9"/>
-    <path d="M102 94 C110 104 112 122 106 134 C100 132 94 126 92 118 C94 108 96 100 102 94 Z" fill="#f2f0e8" stroke="#b9b2a0" stroke-width=".9"/>
-    <g stroke="#6e4a2b" stroke-width="1.3" stroke-linecap="round"><path d="M14 134 l-3 6"/><path d="M18 133 l-1 7"/><path d="M22 131 l1 6"/><path d="M106 134 l3 6"/><path d="M102 133 l1 7"/><path d="M98 131 l-1 6"/></g>
-    <path d="M60 46 C52 38 30 38 28 58 C27 72 40 80 52 76 C56 75 58 72 60 70 C62 72 64 75 68 76 C80 80 93 72 92 58 C90 38 68 38 60 46 Z" fill="url(#owlFace)" stroke="#8a6440" stroke-width=".8"/>
-    <g stroke="#a5814f" stroke-width=".6" fill="none" opacity=".8"><path d="M32 62 q3 2 5 1"/><path d="M33 68 q3 1 5 0"/><path d="M88 62 q-3 2 -5 1"/><path d="M87 68 q-3 1 -5 0"/></g>
-    <circle cx="45" cy="58" r="10.5" fill="url(#owlEye)" stroke="#7a4a12" stroke-width=".8"/>
-    <circle cx="75" cy="58" r="10.5" fill="url(#owlEye)" stroke="#7a4a12" stroke-width=".8"/>
-    <circle cx="46" cy="58.5" r="5.4" fill="#1b1410"/><circle cx="74" cy="58.5" r="5.4" fill="#1b1410"/>
-    <circle cx="48.4" cy="55.8" r="2" fill="#fff"/><circle cx="76.4" cy="55.8" r="2" fill="#fff"/>
-    <circle cx="44" cy="61" r=".9" fill="#fff" opacity=".8"/><circle cx="72" cy="61" r=".9" fill="#fff" opacity=".8"/>
-    <path d="M35 51 Q45 45 55 51 M65 51 Q75 45 85 51" fill="none" stroke="#5a3b20" stroke-width=".9"/>
-    <g fill="#ffffff" fill-opacity=".1" stroke="#2e2418" stroke-width="1.3"><circle cx="45" cy="58" r="14"/><circle cx="75" cy="58" r="14"/></g>
-    <path d="M59 56 Q60 53 61 56 M31 56 L21 51 M89 56 L99 51" fill="none" stroke="#2e2418" stroke-width="1.3" stroke-linecap="round"/>
-    <path d="M56 66 C58 64 62 64 64 66 L60 78 Z" fill="#4b4540" stroke="#2a2420" stroke-width=".8"/>
-    <g fill="#c7a55a" stroke="#7a6230" stroke-width=".7"><circle cx="43" cy="146" r="2.6"/><circle cx="48" cy="147" r="2.6"/><circle cx="53" cy="146" r="2.6"/><circle cx="67" cy="146" r="2.6"/><circle cx="72" cy="147" r="2.6"/><circle cx="77" cy="146" r="2.6"/></g>
-  </symbol>
+  <!-- 호호박사: 실험복을 입은 아기 호랑이 (img/hoho.webp) -->
+  <symbol id="owl" viewBox="0 0 120 150"><image href="img/hoho.webp" x="0" y="0" width="120" height="150" preserveAspectRatio="xMidYMax meet"/></symbol>
 
   <!-- 도토리: a red squirrel holding an acorn -->
   <symbol id="squirrel" viewBox="0 0 120 120">
@@ -521,25 +492,23 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4v
   <main id="view"></main>
 </div>
 
-<script src="js/core.js?v=n6"></script>
-<script src="js/map.js?v=n6"></script>
-<script src="js/exp-balloon.js?v=n6"></script>
-<script src="js/exp-seesaw.js?v=n6"></script>
-<script src="js/exp-pulley.js?v=n6"></script>
-<script src="js/exp-float.js?v=n6"></script>
-<script src="js/exp-clayboat.js?v=n6"></script>
-<script src="js/exp-magnet.js?v=n6"></script>
-<script src="js/exp-plane.js?v=n6"></script>
-<script src="js/exp-shadow.js?v=n6"></script>
-<script src="js/exp-xylophone.js?v=n6"></script>
-<script src="js/exp-parachute.js?v=n6"></script>
-<script src="js/exp-slide.js?v=n6"></script>
-<script src="js/exp-swing.js?v=n6"></script>
-<script src="js/exp-crane.js?v=n6"></script>
-<script src="js/exp-lever.js?v=n6"></script>
-<script src="js/exp-rocket.js?v=n6"></script>
-<script src="js/exp-cupphone.js?v=n6"></script>
-<script src="js/exp-race.js?v=n6"></script>
+<script src="js/core.js?v=n7"></script>
+<script src="js/map.js?v=n7"></script>
+<script src="js/exp-balloon.js?v=n7"></script>
+<script src="js/exp-seesaw.js?v=n7"></script>
+<script src="js/exp-pulley.js?v=n7"></script>
+<script src="js/exp-float.js?v=n7"></script>
+<script src="js/exp-clayboat.js?v=n7"></script>
+<script src="js/exp-magnet.js?v=n7"></script>
+<script src="js/exp-plane.js?v=n7"></script>
+<script src="js/exp-shadow.js?v=n7"></script>
+<script src="js/exp-xylophone.js?v=n7"></script>
+<script src="js/exp-parachute.js?v=n7"></script>
+<script src="js/exp-slide.js?v=n7"></script>
+<script src="js/exp-swing.js?v=n7"></script>
+<script src="js/exp-crane.js?v=n7"></script>
+<script src="js/exp-lever.js?v=n7"></script>
+<script src="js/exp-rocket.js?v=n7"></script>
+<script src="js/exp-cupphone.js?v=n7"></script>
+<script src="js/exp-race.js?v=n7"></script>
 <script>HH.start();</script>
-
-</body></html>
