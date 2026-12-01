@@ -1,58 +1,97 @@
 /* 운동장 · 그네 흔들기 */
 (function () {
   const { el, rng, josa } = HH;
-  const PY = 84, GY = 470, GRAV = 3032, TH0 = 24, DUR = 10;
+  /* stage = the playground picture: field image widened to 1250 wide, swing frame (1672×941) drawn at 1000 wide in the middle */
+  const VW = 1250, VH = 563, FX = 125, FK = 1000 / 1672;
+  const PY = 122 * FK, GY = 505, GRAV = 3032, TH0 = 24, DUR = 10, CX = FX + 500;
+  const SW = { x: 1131, y: 150, w: 112 }, SWK = 112 / 1261, FACE = { x: SW.x + 610 * SWK, y: SW.y + 732 * SWK, r: 372 * SWK };
   const LENS = { short: { name: '짧은 줄', L: 120, color: '#2f8f86' }, mid: { name: '보통 줄', L: 220, color: '#d9822b' }, long: { name: '긴 줄', L: 330, color: '#7c62ad' } };
   const LK = ['short', 'mid', 'long'];
-  const RIDERS = { rabbit: { name: '토끼', s: 52 }, bear: { name: '코끼리', s: 74 } };
+  const RIDERS = { rabbit: { name: '토끼', s: 74 }, bear: { name: '코끼리', s: 96 } };
   const period = L => 2 * Math.PI * Math.sqrt(L / GRAV);
 
-  function swingSVG(px, L, th, rider, color) {
-    const r = RIDERS[rider || 'rabbit'];
-    return `<g transform="rotate(${th.toFixed(2)} ${px} ${PY})">
-      <path d="M${px - 22} ${PY} L${px - 26} ${PY + L} M${px + 22} ${PY} L${px + 26} ${PY + L}" stroke="#6d6a64" stroke-width="1.3"/>
-      ${color ? `<path d="M${px - 24} ${PY + L * .5} h4 M${px + 24} ${PY + L * .5} h-4" stroke="${color}" stroke-width="4"/>` : ''}
-      <use href="#${rider || 'rabbit'}" x="${px - r.s / 2}" y="${PY + L - r.s + 4}" width="${r.s}" height="${r.s}"/>
-      <rect x="${px - 32}" y="${PY + L}" width="64" height="8" rx="2" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".8"/></g>`;
+  /* the background pieces, shared by the stage and the small pictures */
+  const BG = `<image href="img/swing-field.webp" x="0" y="0" width="${VW}" height="${VH}" preserveAspectRatio="xMidYMid slice"/>`;
+  const FRAME = `<image href="img/swing-frame.webp" x="${FX}" y="0" width="1000" height="${(941 * FK).toFixed(1)}"/>`;
+  /* rope picture: the rope fills x 288–376, y 18–1980 of a 667×2000 transparent image; stretch it to 9 wide × L long */
+  const RW = 9 * 667 / 88;
+  const rope = (x, L) => `<image href="img/rope.webp" x="${(x - RW * 332 / 667).toFixed(1)}" y="${(PY - L * 18 / 1962).toFixed(1)}" width="${RW.toFixed(1)}" height="${(L * 2000 / 1962).toFixed(1)}" preserveAspectRatio="none"/>`;
+  /* a hanging swing: two rope pictures, the seat picture (its holes sit 46 either side of the middle), a rider on top */
+  /* the frame faces us, so the swing moves toward us and away from us (th > 0 = toward us).
+     Simple perspective: the seat at depth z looks k = D/(D − z) times bigger and moves away from the horizon line HZ.
+     The rope rings stay on the bar; each rope runs from its ring to its hole in the seat. */
+  const HZ = 300, DCAM = 700;
+  /* drawn rope length: the short rope is drawn a little longer than its timing length so the rabbit fits under the bar */
+  const disp = L => Math.max(L, 160);
+  function proj(L, th) { L = disp(L); const a = th * Math.PI / 180, z = L * Math.sin(a), k = DCAM / (DCAM - z); return { k, y: HZ + (PY + L * Math.cos(a) - HZ) * k }; }
+  /* the swinging rabbit picture (1205×1306) holds two rope pieces 629 apart (x 271 and 900); drawn at RK they sit
+     exactly on the swing ropes, which hang H either side of the middle; the seat is scaled so its holes match */
+  const RK = .108, H = 629 * RK / 2, SK = H / 46;
+  function riderSVG(px, L, rider) {
+    if ((rider || 'rabbit') === 'rabbit') return `<image href="img/rabbit-swing.webp" x="${(px - 585.5 * RK).toFixed(1)}" y="${(PY + L + 4 - 1248 * RK).toFixed(1)}" width="${(1205 * RK).toFixed(1)}" height="${(1306 * RK).toFixed(1)}"/>`;
+    /* the swinging elephant picture (1205×1306): rope pieces at x 236 and 947, feet at y 1288 */
+    const EK = 2 * H / 711;
+    return `<image href="img/elephant-swing.webp" x="${(px - 591.5 * EK).toFixed(1)}" y="${(PY + L + 4 - 1288 * EK).toFixed(1)}" width="${(1205 * EK).toFixed(1)}" height="${(1306 * EK).toFixed(1)}"/>`;
   }
+  /* one swing's moving parts for a given angle: each rope is the full-length rope picture rotated toward its seat
+     hole and squashed to the right length (so the picture is never rebuilt), plus the seat's perspective transform */
+  function pose(px, L, th) {
+    const p = proj(L, th), D = disp(L), y = PY.toFixed(1);
+    const rope1 = ax => {
+      const bx = px + (ax - px) * p.k, dx = bx - ax, dy = p.y - PY, d = Math.hypot(dx, dy), ang = -Math.atan2(dx, dy) * 180 / Math.PI;
+      return `rotate(${ang.toFixed(2)} ${ax} ${y}) translate(0 ${y}) scale(1 ${(d / D).toFixed(4)}) translate(0 ${-y})`;
+    };
+    return { L: rope1(px - H), R: rope1(px + H), seat: `translate(${px} ${p.y.toFixed(1)}) scale(${p.k.toFixed(3)}) translate(${-px} ${(-(PY + D)).toFixed(1)})`, back: th < 0 };
+  }
+  /* depth order: swinging away (th < 0) the rider is behind the bar, so a strip of the bar and the rings are shown on top;
+     swinging toward us the rider is in front, so its face and ears cover the bar and the rings */
+  function swingSVG(px, L, th, rider, color) {
+    const q = pose(px, L, th), D = disp(L);
+    const ropeG = (ax, tf, cls) => `<g class="${cls}" transform="${tf}">${rope(ax, D)}${color ? `<path d="M${ax - 6} ${(PY + D * .5).toFixed(1)} h12" stroke="${color}" stroke-width="5" stroke-linecap="round"/>` : ''}</g>`;
+    const ring = x => `<rect x="${x - 8}" y="${(PY - 15).toFixed(1)}" width="16" height="30" rx="6" fill="#f6c51e" stroke="#d99a0b" stroke-width="1.2"/>`;
+    const bx = px - 90, bw = 180, by = 44, bh = 58;
+    const bar = `<svg x="${bx}" y="${by}" width="${bw}" height="${bh}" viewBox="${((bx - FX) / FK).toFixed(1)} ${(by / FK).toFixed(1)} ${(bw / FK).toFixed(1)} ${(bh / FK).toFixed(1)}" preserveAspectRatio="none"><image href="img/swing-frame.webp" width="1672" height="941"/></svg>`;
+    return `<g class="swing">${ropeG(px - H, q.L, 'rL')}${ropeG(px + H, q.R, 'rR')}
+      <g class="ringsB" ${q.back ? 'visibility="hidden"' : ''}>${ring(px - H)}${ring(px + H)}</g>
+      <g class="seat" transform="${q.seat}">
+        <image href="img/swing-seat.webp" x="${(px - 70 * SK).toFixed(1)}" y="${(PY + D - 15 * SK).toFixed(1)}" width="${(140 * SK).toFixed(1)}" height="${(46.7 * SK).toFixed(1)}"/>
+        ${riderSVG(px, D, rider)}</g>
+      <g class="front" ${q.back ? '' : 'visibility="hidden"'}>${bar}${ring(px - H)}${ring(px + H)}</g></g>`;
+  }
+  /* move an already drawn swing without rebuilding it */
+  function poseSwing(g, px, L, th) {
+    const q = pose(px, L, th);
+    g.querySelector('.rL').setAttribute('transform', q.L); g.querySelector('.rR').setAttribute('transform', q.R);
+    g.querySelector('.seat').setAttribute('transform', q.seat);
+    g.querySelector('.ringsB').setAttribute('visibility', q.back ? 'hidden' : 'visible');
+    g.querySelector('.front').setAttribute('visibility', q.back ? 'visible' : 'hidden');
+  }
+  const crop = (vb, inner) => `<svg viewBox="${vb}" aria-hidden="true">${BG}${FRAME}${inner}</svg>`;
   function mini(L, color) {
-    const k = .24, px = 80;
-    return `<svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#dcebef"/><rect y="100" width="160" height="10" fill="#e6d3ab"/><path d="M20 12 H140" stroke="#c9952a" stroke-width="5"/>
-      <path d="M${px - 6} 14 L${px - 6} ${14 + L * k} M${px + 6} 14 L${px + 6} ${14 + L * k}" stroke="#6d6a64" stroke-width="1"/><rect x="${px - 12}" y="${14 + L * k}" width="24" height="4" fill="#a8743f"/>
-      <path d="M${px - 30} ${20 + L * k} q30 ${10} 60 0" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="2 3"/></svg>`;
+    return crop('60 40 1130 420', `${swingSVG(CX, L, 0, null, color)}<path d="M${CX - 120} ${(PY + L + 40).toFixed(1)} q120 30 240 0" fill="none" stroke="${color}" stroke-width="5" stroke-dasharray="8 10"/>`);
   }
   function art1() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#dcebef"/><path d="M10 10 H150" stroke="#c9952a" stroke-width="4"/>
-      <path d="M44 12 V40 M116 12 V80" stroke="#6d6a64" stroke-width="1.2"/><rect x="34" y="40" width="20" height="4" fill="#a8743f"/><rect x="106" y="80" width="20" height="4" fill="#a8743f"/>
-      <path d="M28 48 q16 8 32 0" fill="none" stroke="#2f8f86" stroke-width="2"/><path d="M24 54 q20 8 40 0" fill="none" stroke="#2f8f86" stroke-width="2"/><path d="M20 60 q24 8 48 0" fill="none" stroke="#2f8f86" stroke-width="2"/>
-      <path d="M96 88 q20 6 40 0" fill="none" stroke="#7c62ad" stroke-width="2"/>
-      <text x="44" y="76" text-anchor="middle" font-size="9" fill="#2f8f86">휙휙휙</text><text x="116" y="58" text-anchor="middle" font-size="9" fill="#7c62ad">휘~익</text></svg>`;
+    const half = (L, lbl, c, x) => `<svg x="${x}" y="0" width="80" height="96" viewBox="${CX - 170} 20 340 408" preserveAspectRatio="xMidYMid slice">${BG}${FRAME}${swingSVG(CX, L, 0, null)}<text x="${CX}" y="${(PY + L + 80).toFixed(1)}" text-anchor="middle" font-size="44" font-family="Jua, sans-serif" fill="${c}" stroke="#fff" stroke-width="8" paint-order="stroke">${lbl}</text></svg>`;
+    return `<svg viewBox="0 0 160 96" aria-hidden="true">${half(120, '휙휙휙', '#2f8f86', 0)}${half(330, '휘~익', '#7c62ad', 80)}<line x1="80" y1="0" x2="80" y2="96" stroke="#fff" stroke-width="1.5"/></svg>`;
   }
   function art2() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#dcebef"/><path d="M10 10 H150" stroke="#c9952a" stroke-width="4"/>
-      <g transform="rotate(14 50 12)"><path d="M44 12 V66 M56 12 V66" stroke="#6d6a64" stroke-width="1"/><use href="#rabbit" x="38" y="46" width="24" height="24"/><rect x="38" y="66" width="24" height="4" fill="#a8743f"/></g>
-      <g transform="rotate(14 110 12)"><path d="M104 12 V66 M116 12 V66" stroke="#6d6a64" stroke-width="1"/><use href="#bear" x="96" y="38" width="30" height="30"/><rect x="98" y="66" width="24" height="4" fill="#a8743f"/></g>
-      <text x="80" y="90" text-anchor="middle" font-size="9" fill="#3b3226">줄 길이가 같으면 나란히</text></svg>`;
+    return `<svg viewBox="0 0 160 96" aria-hidden="true"><svg width="160" height="96" viewBox="${FX + 100} 10 800 480" preserveAspectRatio="xMidYMid slice">${BG}${FRAME}${swingSVG(CX - 160, 220, 14, 'rabbit')}${swingSVG(CX + 160, 220, 14, 'bear')}</svg>
+      <text x="80" y="90" text-anchor="middle" font-size="9" fill="#3b3226" stroke="#fff" stroke-width="2.5" paint-order="stroke">줄 길이가 같으면 나란히</text></svg>`;
   }
 
-  const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="놀이터 그네에 동물 친구가 타고 흔들리는 장면">
-    <rect width="1000" height="560" fill="url(#skyE)"/>
-    <circle cx="140" cy="60" r="80" fill="url(#sunGlow)"/>
-    <path d="M0 300 C140 270 260 286 380 290 C520 294 640 262 780 270 C880 276 950 262 1000 266 L1000 360 L0 360 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-    <g id="swTrees"></g>
-    <rect y="350" width="1000" height="210" fill="#a9c98a"/>
-    <ellipse cx="500" cy="${GY + 10}" rx="420" ry="40" fill="url(#sandE)"/>
-    <path d="M110 ${GY + 30} L150 ${PY - 6} L190 ${GY + 30} M810 ${GY + 30} L850 ${PY - 6} L890 ${GY + 30}" fill="none" stroke="#c9952a" stroke-width="9" stroke-linejoin="round"/>
-    <rect x="140" y="${PY - 12}" width="720" height="14" rx="7" fill="#d9a23a" stroke="#9b7a22" stroke-width=".9"/>
+  const STAGE = `<svg class="stage" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="놀이터 그네에 동물 친구가 타고 흔들리는 장면">
+    ${BG}
     <g id="swShadows"></g>
+    ${FRAME}
     <g id="swSwings"></g>
     <g id="swCounts"></g>
-    <g transform="translate(940 140)">
-      <circle r="44" fill="#fbfaf6" stroke="#5a5f64" stroke-width="3"/><g id="swTicks"></g>
-      <path id="swHand2" d="M0 4 V-36" stroke="#c45f33" stroke-width="3" stroke-linecap="round"/><circle r="3.4" fill="#3b3226"/>
-      <text id="swClock" y="24" text-anchor="middle" font-size="15" font-family="Jua, sans-serif" fill="#3b3226">0초</text>
-      <text y="64" text-anchor="middle" font-size="12" font-family="Jua, sans-serif" fill="#3b3226">초시계</text>
+    <image href="img/stopwatch.webp" x="${SW.x}" y="${SW.y}" width="${SW.w}" height="${(1247 * SWK).toFixed(1)}"/>
+    <g transform="translate(${FACE.x.toFixed(1)} ${FACE.y.toFixed(1)})">
+      <g id="swTicks"></g>
+      <path id="swHand2" d="M0 3 V-26" stroke="#c45f33" stroke-width="2.6" stroke-linecap="round"/><circle r="2.8" fill="#3b3226"/>
+      <text id="swClock" y="19" text-anchor="middle" font-size="12" font-family="Jua, sans-serif" fill="#3b3226">0초</text>
     </g>
+    <text x="${(FACE.x).toFixed(1)}" y="${(SW.y + 1247 * SWK + 16).toFixed(1)}" text-anchor="middle" font-size="15" font-family="Jua, sans-serif" fill="#2f6b3a" stroke="#fff" stroke-width="3" paint-order="stroke">초시계</text>
     <g id="swFx"></g>
   </svg>`;
 
@@ -69,7 +108,7 @@
       { id: 'swing-length', no: 1, text: '그네 줄이 짧을수록 더 빨리 왔다 갔다 해요.', art: art1 },
       { id: 'swing-weight', no: 2, text: '타는 친구가 무거워도 줄 길이가 같으면 똑같이 흔들려요.', art: art2 }
     ],
-    thumb() { return art1().replace('<svg', '<svg class="xart"'); },
+    thumb() { return `<svg class="xart" viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="img/swing-thumb.webp" width="1536" height="1024"/></svg>`; },
     unmount() { this._alive = false; },
     mount(root) {
       const self = this; self._alive = true;
@@ -82,23 +121,31 @@
       fresh();
 
       (function () {
-        const R = rng(29);
-        const t = $('#swTrees'); [30, 90, 950, 980].forEach(x => HH.tree(t, x, 348, .8 + R() * .4));
-        const tk = $('#swTicks');
-        for (let s = 0; s < 10; s++) { const a = s / 10 * Math.PI * 2; el('path', { d: `M${(Math.sin(a) * 34).toFixed(1)} ${(-Math.cos(a) * 34).toFixed(1)} L${(Math.sin(a) * 41).toFixed(1)} ${(-Math.cos(a) * 41).toFixed(1)}`, stroke: '#3b3226', 'stroke-width': s % 5 ? 1 : 2 }, tk); }
+        const tk = $('#swTicks'), r = FACE.r;
+        for (let s = 0; s < 10; s++) { const a = s / 10 * Math.PI * 2; el('path', { d: `M${(Math.sin(a) * (r - 8)).toFixed(1)} ${(-Math.cos(a) * (r - 8)).toFixed(1)} L${(Math.sin(a) * (r - 2)).toFixed(1)} ${(-Math.cos(a) * (r - 2)).toFixed(1)}`, stroke: '#3b3226', 'stroke-width': s % 5 ? 1 : 2 }, tk); }
       })();
 
-      function swingsNow() { return st.phase === 'play' ? st.play.map((p, i) => ({ px: i ? 650 : 350, L: LENS[p.len].L, rider: p.rider, color: LENS[p.len].color })) : [{ px: 500, L: LENS[st.len].L, rider: 'rabbit', color: LENS[st.len].color }]; }
+      function swingsNow() { return st.phase === 'play' ? st.play.map((p, i) => ({ px: i ? CX + 160 : CX - 160, L: LENS[p.len].L, rider: p.rider, color: LENS[p.len].color })) : [{ px: CX, L: LENS[st.len].L, rider: 'rabbit', color: LENS[st.len].color }]; }
+      /* the swings are built once per set-up and then only moved, so the pictures never blink */
+      let builtKey = '', lastCounts = '';
       function draw(t, counts) {
-        let g = '', sh = '', cn = '';
-        swingsNow().forEach((s, i) => {
-          const T = period(s.L), th = t == null ? TH0 : TH0 * Math.cos(2 * Math.PI * t / T);
-          g += swingSVG(s.px, s.L, th, s.rider, s.color);
-          const sx = s.px - Math.sin(th * Math.PI / 180) * s.L;
-          sh += `<ellipse cx="${sx.toFixed(1)}" cy="${GY + 6}" rx="30" ry="6" fill="#7d6744" opacity=".2"/>`;
-          if (counts) cn += `<g transform="translate(${s.px} ${PY - 34})"><rect x="-58" y="-18" width="116" height="28" rx="8" fill="#fffdf6" stroke="${s.color}" stroke-width="1.4"/><text y="2" text-anchor="middle" font-size="16" font-family="Jua, sans-serif" fill="#3b3226">왕복 ${counts[i]}번</text></g>`;
-        });
-        $('#swSwings').innerHTML = g; $('#swShadows').innerHTML = sh; $('#swCounts').innerHTML = cn;
+        const sw = swingsNow(), key = sw.map(s => s.px + ':' + s.L + ':' + s.rider).join('|');
+        const ths = sw.map(s => { const ph = t == null ? 0 : 2 * Math.PI * t / period(s.L); return -TH0 * Math.cos(ph); });
+        if (key !== builtKey) {
+          builtKey = key;
+          $('#swSwings').innerHTML = sw.map((s, i) => swingSVG(s.px, s.L, ths[i], s.rider, s.color)).join('');
+          $('#swShadows').innerHTML = sw.map(() => '<ellipse fill="#7d6744" opacity=".22"/>').join('');
+        } else {
+          const gs = $('#swSwings').querySelectorAll('.swing');
+          sw.forEach((s, i) => poseSwing(gs[i], s.px, s.L, ths[i]));
+        }
+        const els = $('#swShadows').querySelectorAll('ellipse');
+        sw.forEach((s, i) => { const k = proj(s.L, ths[i]).k; els[i].setAttribute('cx', s.px); els[i].setAttribute('cy', (HZ + (GY - HZ) * k).toFixed(1)); els[i].setAttribute('rx', (58 * k).toFixed(1)); els[i].setAttribute('ry', (9 * k).toFixed(1)); });
+        const ck = counts ? counts.join(',') : '';
+        if (ck !== lastCounts) {
+          lastCounts = ck;
+          $('#swCounts').innerHTML = counts ? sw.map((s, i) => `<g transform="translate(${s.px} ${(PY - 33).toFixed(1)})"><rect x="-58" y="-18" width="116" height="28" rx="8" fill="#fffdf6" stroke="${s.color}" stroke-width="1.4"/><text y="2" text-anchor="middle" font-size="16" font-family="Jua, sans-serif" fill="#3b3226">왕복 ${counts[i]}번</text></g>`).join('') : '';
+        }
       }
       function clock(t) { $('#swHand2').setAttribute('transform', `rotate(${(t / 10 * 360).toFixed(1)})`); $('#swClock').textContent = `${Math.min(DUR, Math.floor(t))}초`; }
       function run() {
@@ -120,7 +167,7 @@
         } else {
           const [a, b] = st.play;
           if (counts[0] === counts[1] && a.len === b.len) {
-            HH.stars($('#swFx'), 500, 200);
+            HH.stars($('#swFx'), CX, 200);
             say('owl', `두 그네가 <b>나란히</b> ${counts[0]}번씩 흔들렸어!` + (a.rider !== b.rider ? ' 토끼와 코끼리는 무게가 다른데도 말이야!' : ''), true);
             if (a.rider !== b.rider && !HH.hasCard('swing-weight')) setTimeout(() => { if (alive()) weightCard(); }, 900);
           } else say('squirrel', `왼쪽은 ${counts[0]}번, 오른쪽은 ${counts[1]}번이야. 두 그네가 나란히 흔들리려면 무엇을 똑같이 해야 할까?`);
@@ -147,7 +194,7 @@
             <div class="row"><span class="lock"><svg viewBox="0 0 16 18" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2" fill="#c9b48a" stroke="#7a6a4a" stroke-width=".8"/><path d="M4.5 8 V5.5 a3.5 3.5 0 0 1 7 0 V8" fill="none" stroke="#7a6a4a" stroke-width="1.4"/></svg>미는 힘은 똑같이</span><button type="button" class="throw" id="runBtn" ${st.running ? 'disabled' : ''}>밀어 주기!</button></div>`;
           side.innerHTML = `<p class="lab">몇 번 왔다 갔다 했을까?</p>${chart()}${LK.every(k => st.results[k] != null) ? '<button type="button" class="btn primary wide glow" data-act="discover">발견하기</button>' : ''}`;
         } else if (st.phase === 'play') {
-          const col = (i, label) => `<div><p class="lab">${label}</p><div class="angles" style="grid-template-columns:1fr 1fr">${Object.keys(RIDERS).map(r => `<button type="button" class="ang ${st.play[i].rider === r ? 'on' : ''}" data-side="${i}" data-rider="${r}" style="--c:#7c62ad" ${st.running ? 'disabled' : ''}><svg viewBox="0 0 100 100" style="max-width:40px" aria-hidden="true"><use href="#${r}" width="100" height="100"/></svg><span style="font-size:13px">${RIDERS[r].name}</span></button>`).join('')}</div>
+          const col = (i, label) => `<div><p class="lab">${label}</p><div class="angles" style="grid-template-columns:1fr 1fr">${Object.keys(RIDERS).map(r => `<button type="button" class="ang ${st.play[i].rider === r ? 'on' : ''}" data-side="${i}" data-rider="${r}" style="--c:#7c62ad" ${st.running ? 'disabled' : ''}><svg viewBox="0 0 100 100" style="max-width:40px" aria-hidden="true"><image href="img/${r === 'rabbit' ? 'rabbit' : 'elephant'}-swing.webp" width="100" height="100"/></svg><span style="font-size:13px">${RIDERS[r].name}</span></button>`).join('')}</div>
             <div class="angles" style="margin-top:6px">${LK.map(k => `<button type="button" class="ang ${st.play[i].len === k ? 'on' : ''}" data-side="${i}" data-plen="${k}" style="--c:${LENS[k].color};padding:6px 2px" ${st.running ? 'disabled' : ''}><span style="font-size:13px">${LENS[k].name}</span></button>`).join('')}</div></div>`;
           c.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${col(0, '왼쪽 그네')}${col(1, '오른쪽 그네')}</div><div class="row"><span></span><button type="button" class="throw" id="runBtn" ${st.running ? 'disabled' : ''}>같이 밀어 주기!</button></div>`;
           side.innerHTML = `<p class="lab">짝꿍 그네 미션</p><p style="margin:0;font-size:15px">두 그네가 10초 동안 <b style="font-family:var(--display);font-weight:400">나란히</b> 흔들리게 만들어 봐. 토끼와 코끼리를 따로 태워 보면 신기한 걸 발견할 수 있어!</p>`;
@@ -158,7 +205,7 @@
       }
       function setPhase(p) { st.phase = p; HH.setSteps(root, p); draw(null); clock(0); renderControls(); }
       function intro() {
-        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 160 110" aria-hidden="true">${mini(220, '#d9822b').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div>
+        ui.show(`<div class="ov-card center"><img src="img/swing-thumb.webp" alt="토끼가 놀이터 그네를 타며 신나게 흔들리는 모습" style="width:100%;max-width:440px;border-radius:14px;display:block">
           <p class="eyebrow">운동장 · 힘과 움직임</p><h2>그네 흔들기</h2><p class="lead">그네 줄이 길면 빨리 흔들릴까, 천천히 흔들릴까?<br>10초 동안 몇 번 왔다 갔다 하는지 세어 보자.</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
       }
