@@ -1,8 +1,11 @@
 /* 운동장 · 물풍선 멀리 던지기 */
 (function () {
   const { el, rng } = HH;
-  // pivot = the table dome's knob; SPK scales the spoon image so its knob-to-cup reach is about 80px
-  const SPK = .0545, PIV = { x: 150, y: 438 }, CUP = { x: 150 + 1469 * .0545, y: 438 - 47 * .0545 - 13 }, GROUND = 470, X0 = 205, RIGHT = 985, PAW = 50;
+  /* pivot = the table dome's knob. The arm is the wooden stick picture (2000×667, stick x 62–1936, y 291–373):
+     its left end sits on the pivot, it is drawn about 92 long and 7 thick, and the balloon rests on top near the far tip */
+  const STX = 92 / 1874, STY = 7 / 82, ST0 = 110;
+  const PIV = { x: 150, y: 438 }, CUP = { x: 150 + 76.5, y: 438 - 21.5 }, GROUND = 470, X0 = 205, RIGHT = 985, PAW = 50;
+  const stickImg = (px, py, m) => `<image href="img/stick.webp" x="${(px - ST0 * STX * m).toFixed(2)}" y="${(py - 332 * STY * m).toFixed(2)}" width="${(2000 * STX * m).toFixed(2)}" height="${(667 * STY * m).toFixed(2)}" preserveAspectRatio="none"/>`;
   const RULER = { w: 1800, h: 160, t0: 69.5, step: 103.75, line: 53 };   // ruler.png: tick 0 at x 69.5, 103.75px per mark
   const VMAX = 860, TEST_POWER = 0.8;
   const GRAV = { earth: 900, moon: 150 };
@@ -45,12 +48,13 @@
       </g>
       <g id="ruler"></g><g id="targetG"></g><g id="marks"></g><g id="trails"></g>
       <use href="#squirrel" x="-16" y="${GROUND - 104}" width="104" height="104"/>
-      <!-- launcher: the lab table (its dome's yellow knob is the pivot) and a spoon arm whose knob sits on that pivot -->
+      <!-- launcher: the lab table (its dome's yellow knob is the pivot) and a wooden stick arm starting at that pivot -->
       <g id="launcher">
         <image href="img/lab-table.webp" x="${PIV.x - 94.5}" y="${PIV.y - 31.35}" width="190" height="63.35"/>
         <g id="prot"></g>
         <g id="arm" transform="rotate(-20 ${PIV.x} ${PIV.y})">
-          <image href="img/spoon.webp" x="${(PIV.x - 226 * SPK).toFixed(2)}" y="${(PIV.y - 330 * SPK).toFixed(2)}" width="${(2000 * SPK).toFixed(2)}" height="${(667 * SPK).toFixed(2)}"/>
+          ${stickImg(PIV.x, PIV.y, 1)}
+          <circle cx="${PIV.x}" cy="${PIV.y}" r="4.2" fill="#f2c230" stroke="#b8860b" stroke-width="1"/>
           <use id="loaded" href="#balloon" x="${CUP.x - 16}" y="${CUP.y - 20}" width="32" height="40"/>
         </g>
       </g>
@@ -69,15 +73,15 @@
   const EARTH_ICON = '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="26" rx="4" fill="#cfe5f1"/><rect x="2" y="26" width="40" height="16" rx="3" fill="#e2cca2" stroke="#c4ad80" stroke-width=".8"/><circle cx="34" cy="10" r="4" fill="#ffe9a8"/><circle cx="12" cy="22" r="5" fill="#86b06a" stroke="#557d40" stroke-width=".6"/></svg>';
   const MOON_ICON = '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="26" rx="4" fill="#1c2546"/><circle cx="10" cy="8" r=".9" fill="#fff"/><circle cx="20" cy="14" r=".7" fill="#fff"/><circle cx="30" cy="11" r="5" fill="#4f8fcf" stroke="#24578c" stroke-width=".6"/><rect x="2" y="26" width="40" height="16" rx="3" fill="#a9a69f" stroke="#7f7c75" stroke-width=".8"/><ellipse cx="16" cy="34" rx="6" ry="1.8" fill="#86837c"/></svg>';
 
-  /* small picture of the launcher at angle a: the same table, spoon and balloon images as the big scene */
+  /* small picture of the launcher at angle a: the same table, stick and balloon images as the big scene */
   function miniSVG(a, color) {
-    const px = 44, py = 74, r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), tk = 70 / 2000, sk = SPK * 70 / 190;
-    const dx = 1469 * sk, dy = -47 * sk - 6, ex = px + dx * c + dy * s, ey = py - dx * s + dy * c;   // cup, turned with the spoon
+    const px = 44, py = 74, r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), tk = 70 / 2000, m = 70 / 190;
+    const dx = (CUP.x - PIV.x) * m, dy = (CUP.y - PIV.y) * m, ex = px + dx * c + dy * s, ey = py - dx * s + dy * c;   // balloon spot, turned with the stick
     const ax = ex + 52 * c, ay = ey - 52 * s * .85, L = Math.hypot(ax - ex, ay - ey), nx = (ax - ex) / L, ny = (ay - ey) / L;
     const p1 = `${(ax - 9 * nx + 5 * ny).toFixed(1)},${(ay - 9 * ny - 5 * nx).toFixed(1)}`, p2 = `${(ax - 9 * nx - 5 * ny).toFixed(1)},${(ay - 9 * ny + 5 * nx).toFixed(1)}`;
     return `<svg viewBox="0 0 160 100" aria-hidden="true"><image href="img/field.webp" width="160" height="100" preserveAspectRatio="xMidYMid slice"/>
     <image href="img/lab-table.webp" x="${(px - 995 * tk).toFixed(1)}" y="${(py - 330 * tk).toFixed(1)}" width="70" height="${(667 * tk).toFixed(1)}"/>
-    <g transform="rotate(${-a} ${px} ${py})"><image href="img/spoon.webp" x="${(px - 226 * sk).toFixed(1)}" y="${(py - 330 * sk).toFixed(1)}" width="${(2000 * sk).toFixed(1)}" height="${(667 * sk).toFixed(1)}"/></g>
+    <g transform="rotate(${-a} ${px} ${py})">${stickImg(px, py, m)}</g>
     <path d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)}" stroke="${color}" stroke-width="2.4" stroke-dasharray="4 4" fill="none"/>
     <polygon points="${ax.toFixed(1)},${ay.toFixed(1)} ${p1} ${p2}" fill="${color}"/>
     <use href="#balloon" x="${(ex - 7).toFixed(1)}" y="${(ey - 9).toFixed(1)}" width="14" height="18"/></svg>`;
