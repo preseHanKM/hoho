@@ -1,14 +1,16 @@
 /* 운동장 · 물풍선 멀리 던지기 */
 (function () {
   const { el, rng } = HH;
-  const PIV = { x: 112, y: 438 }, CUP = { x: 186, y: 420 }, GROUND = 470, X0 = 150, RIGHT = 985, PAW = 50;
+  // pivot = the table dome's knob; SPK scales the spoon image so its knob-to-cup reach is about 80px
+  const SPK = .0545, PIV = { x: 150, y: 438 }, CUP = { x: 150 + 1469 * .0545, y: 438 - 47 * .0545 - 13 }, GROUND = 470, X0 = 205, RIGHT = 985, PAW = 50;
+  const RULER = { w: 1800, h: 160, t0: 69.5, step: 103.75, line: 53 };   // ruler.png: tick 0 at x 69.5, 103.75px per mark
   const VMAX = 860, TEST_POWER = 0.8;
   const GRAV = { earth: 900, moon: 150 };
   const CATS = { low: { a: 20, name: '낮게', color: '#2f8f86' }, mid: { a: 45, name: '비스듬히', color: '#d9822b' }, high: { a: 70, name: '높게', color: '#7c62ad' } };
   const KEYS = ['low', 'mid', 'high'];
 
   function arcsArt() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#dcebef"/><rect x="0" y="80" width="160" height="16" fill="#e6d3ab"/><line x1="0" y1="80" x2="160" y2="80" stroke="#c9b48a"/>
+    return `<svg viewBox="0 0 160 96" aria-hidden="true"><image href="img/field.webp" width="160" height="96" preserveAspectRatio="xMidYMid slice"/>
     <path d="M14 80 Q52 54 90 80" fill="none" stroke="#2f8f86" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>
     <path d="M14 80 Q52 -16 90 80" fill="none" stroke="#7c62ad" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>
     <path d="M14 80 Q77 12 140 80" fill="none" stroke="#d9822b" stroke-width="2.4" stroke-dasharray="1 5" stroke-linecap="round"/>
@@ -25,29 +27,7 @@
 
   const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="학교 운동장에서 나무 던지기 장치로 물풍선을 던지는 장면">
       <g id="earthBg">
-        <rect width="1000" height="560" fill="url(#skyE)"/>
-        <circle cx="900" cy="70" r="80" fill="url(#sunGlow)"/>
-        <g fill="#ffffff" stroke="#c8dae6" stroke-width=".8">
-          <path d="M120 96 c0 -14 18 -20 28 -12 c6 -14 30 -14 36 2 c14 -4 24 8 18 18 c-2 4 -6 6 -12 6 h-62 c-10 0 -14 -8 -8 -14 Z" opacity=".9"/>
-          <path d="M470 70 c2 -12 18 -16 26 -8 c8 -12 28 -10 32 4 c12 0 18 12 10 18 h-62 c-8 0 -10 -10 -6 -14 Z" opacity=".85"/>
-          <path d="M700 130 c0 -10 14 -14 20 -6 c6 -10 22 -8 26 2 c10 0 14 10 8 14 h-48 c-6 0 -8 -6 -6 -10 Z" opacity=".8"/>
-        </g>
-        <path d="M0 300 C120 252 220 270 320 284 C420 298 520 250 640 262 C760 274 880 238 1000 266 L1000 340 L0 340 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-        <g opacity=".95">
-          <rect x="560" y="262" width="230" height="72" fill="#efe4d0" stroke="#b5a487" stroke-width=".8"/>
-          <rect x="556" y="255" width="238" height="9" fill="#c9b79a" stroke="#a8977b" stroke-width=".6"/>
-          <rect x="655" y="232" width="40" height="30" fill="#efe4d0" stroke="#b5a487" stroke-width=".8"/>
-          <path d="M650 233 L675 220 L700 233 Z" fill="#c9b79a" stroke="#a8977b" stroke-width=".6"/>
-          <circle cx="675" cy="247" r="8" fill="#fffdf6" stroke="#8a7a5c" stroke-width=".8"/>
-          <path d="M675 247 L675 242 M675 247 L679 249" stroke="#5a4a30" stroke-width=".8" stroke-linecap="round"/>
-          <g id="windows"></g>
-          <rect x="664" y="310" width="22" height="24" fill="#b9a383" stroke="#8a7656" stroke-width=".7"/>
-        </g>
-        <g id="trees"></g>
-        <rect y="330" width="1000" height="16" fill="#a2bd82"/>
-        <path d="M0 330 H1000" stroke="#86a668" stroke-width=".8"/>
-        <rect y="342" width="1000" height="218" fill="url(#sandE)"/>
-        <g id="speckles"></g>
+        <image href="img/field.webp" x="0" y="0" width="1000" height="560" preserveAspectRatio="xMidYMid slice"/>
       </g>
       <g id="moonBg" style="display:none">
         <rect width="1000" height="560" fill="url(#skyM)"/>
@@ -64,22 +44,15 @@
         <g id="craters"></g>
       </g>
       <g id="ruler"></g><g id="targetG"></g><g id="marks"></g><g id="trails"></g>
-      <use href="#squirrel" x="-2" y="404" width="68" height="68"/>
+      <use href="#squirrel" x="-16" y="${GROUND - 104}" width="104" height="104"/>
+      <!-- launcher: the lab table (its dome's yellow knob is the pivot) and a spoon arm whose knob sits on that pivot -->
       <g id="launcher">
-        <path d="M112 438 L176 438 A64 64 0 0 0 112 374 Z" fill="#ffffff" fill-opacity=".38" stroke="#9b8a68" stroke-width=".8"/>
+        <image href="img/lab-table.webp" x="${PIV.x - 94.5}" y="${PIV.y - 31.35}" width="190" height="63.35"/>
         <g id="prot"></g>
-        <rect x="66" y="455" width="8" height="17" fill="url(#woodD)" stroke="#6e4a2b" stroke-width=".8"/>
-        <rect x="152" y="455" width="8" height="17" fill="url(#woodD)" stroke="#6e4a2b" stroke-width=".8"/>
-        <rect x="58" y="446" width="110" height="12" rx="2" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".9"/>
-        <path d="M64 450 C90 448 110 453 160 450 M70 454 C100 452 130 456 162 453" fill="none" stroke="#7a5230" stroke-width=".6" opacity=".55"/>
-        <path d="M98 447 L112 430 L126 447 Z" fill="url(#woodD)" stroke="#6e4a2b" stroke-width=".9"/>
-        <g id="arm" transform="rotate(-20 112 438)">
-          <rect x="110" y="435" width="74" height="6" rx="3" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".9"/>
-          <path d="M120 438 H176" stroke="#7a5230" stroke-width=".5" opacity=".5"/>
-          <path d="M173 431 Q186 448 199 431 Z" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".9"/>
-          <use id="loaded" href="#balloon" x="170" y="400" width="32" height="40"/>
+        <g id="arm" transform="rotate(-20 ${PIV.x} ${PIV.y})">
+          <image href="img/spoon.webp" x="${(PIV.x - 226 * SPK).toFixed(2)}" y="${(PIV.y - 330 * SPK).toFixed(2)}" width="${(2000 * SPK).toFixed(2)}" height="${(667 * SPK).toFixed(2)}"/>
+          <use id="loaded" href="#balloon" x="${CUP.x - 16}" y="${CUP.y - 20}" width="32" height="40"/>
         </g>
-        <circle cx="112" cy="438" r="5" fill="url(#metal)" stroke="#5a5a55" stroke-width=".8"/>
       </g>
       <g id="fly" style="display:none"><use href="#balloon" x="-16" y="-20" width="32" height="40"/></g>
       <g id="fx"></g>
@@ -96,18 +69,18 @@
   const EARTH_ICON = '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="26" rx="4" fill="#cfe5f1"/><rect x="2" y="26" width="40" height="16" rx="3" fill="#e2cca2" stroke="#c4ad80" stroke-width=".8"/><circle cx="34" cy="10" r="4" fill="#ffe9a8"/><circle cx="12" cy="22" r="5" fill="#86b06a" stroke="#557d40" stroke-width=".6"/></svg>';
   const MOON_ICON = '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="26" rx="4" fill="#1c2546"/><circle cx="10" cy="8" r=".9" fill="#fff"/><circle cx="20" cy="14" r=".7" fill="#fff"/><circle cx="30" cy="11" r="5" fill="#4f8fcf" stroke="#24578c" stroke-width=".6"/><rect x="2" y="26" width="40" height="16" rx="3" fill="#a9a69f" stroke="#7f7c75" stroke-width=".8"/><ellipse cx="16" cy="34" rx="6" ry="1.8" fill="#86837c"/></svg>';
 
+  /* small picture of the launcher at angle a: the same table, spoon and balloon images as the big scene */
   function miniSVG(a, color) {
-    const px = 46, py = 78, r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
-    const ex = px + 40 * c, ey = py - 40 * s, ax = px + 96 * c, ay = py - 96 * s * 0.75;
-    const ux = ax - ex, uy = ay - ey, L = Math.hypot(ux, uy), nx = ux / L, ny = uy / L;
+    const px = 44, py = 74, r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), tk = 70 / 2000, sk = SPK * 70 / 190;
+    const dx = 1469 * sk, dy = -47 * sk - 6, ex = px + dx * c + dy * s, ey = py - dx * s + dy * c;   // cup, turned with the spoon
+    const ax = ex + 52 * c, ay = ey - 52 * s * .85, L = Math.hypot(ax - ex, ay - ey), nx = (ax - ex) / L, ny = (ay - ey) / L;
     const p1 = `${(ax - 9 * nx + 5 * ny).toFixed(1)},${(ay - 9 * ny - 5 * nx).toFixed(1)}`, p2 = `${(ax - 9 * nx - 5 * ny).toFixed(1)},${(ay - 9 * ny + 5 * nx).toFixed(1)}`;
-    return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect x="0" y="80" width="160" height="20" fill="#e6d3ab"/><line x1="0" y1="80" x2="160" y2="80" stroke="#c9b48a" stroke-width="1"/>
-    <rect x="22" y="80" width="48" height="6" rx="1.5" fill="#b9895a" stroke="#7a5432" stroke-width=".8"/>
-    <line x1="${px}" y1="${py}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#94693c" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="${px}" cy="${py}" r="2.6" fill="#ccc" stroke="#666" stroke-width=".6"/>
-    <path d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)}" stroke="${color}" stroke-width="2.2" stroke-dasharray="4 4" fill="none"/>
+    return `<svg viewBox="0 0 160 100" aria-hidden="true"><image href="img/field.webp" width="160" height="100" preserveAspectRatio="xMidYMid slice"/>
+    <image href="img/lab-table.webp" x="${(px - 995 * tk).toFixed(1)}" y="${(py - 330 * tk).toFixed(1)}" width="70" height="${(667 * tk).toFixed(1)}"/>
+    <g transform="rotate(${-a} ${px} ${py})"><image href="img/spoon.webp" x="${(px - 226 * sk).toFixed(1)}" y="${(py - 330 * sk).toFixed(1)}" width="${(2000 * sk).toFixed(1)}" height="${(667 * sk).toFixed(1)}"/></g>
+    <path d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)}" stroke="${color}" stroke-width="2.4" stroke-dasharray="4 4" fill="none"/>
     <polygon points="${ax.toFixed(1)},${ay.toFixed(1)} ${p1} ${p2}" fill="${color}"/>
-    <g transform="translate(${ex.toFixed(1)} ${(ey - 8).toFixed(1)})"><use href="#balloon" x="-8" y="-10" width="16" height="20"/></g></svg>`;
+    <use href="#balloon" x="${(ex - 7).toFixed(1)}" y="${(ey - 9).toFixed(1)}" width="14" height="18"/></svg>`;
   }
 
   HH.register({
@@ -121,7 +94,7 @@
     mount(root) {
       const self = this; self._alive = true;
       const alive = () => self._alive;
-      root.innerHTML = HH.expShell({ id: 'balloon', stage: STAGE, teacher: TEACHER, legend: '<svg viewBox="0 0 20 20" aria-hidden="true"><use href="#paw"/></svg>운동장 흰 선의 숫자는 발자국 수예요. 발자국 1개만큼씩 눈금이 있어요.' });
+      root.innerHTML = HH.expShell({ id: 'balloon', stage: STAGE, teacher: TEACHER, legend: '<svg viewBox="0 0 20 20" aria-hidden="true"><use href="#paw"/></svg>아래 자의 숫자는 발자국 수예요. 눈금 한 칸이 발자국 1개예요.' });
       const $ = s => root.querySelector(s);
       const ui = HH.ui(root);
       const say = ui.say;
@@ -133,21 +106,14 @@
       /* scenery */
       (function scenery() {
         const R = rng(11);
-        const sp = $('#speckles');
-        for (let i = 0; i < 280; i++) el('circle', { cx: (R() * 1000).toFixed(1), cy: (346 + R() * 212).toFixed(1), r: (0.5 + R() * 1.2).toFixed(2), fill: '#a98f62', 'fill-opacity': (0.22 + R() * 0.4).toFixed(2) }, sp);
-        for (let i = 0; i < 16; i++) el('ellipse', { cx: (R() * 1000).toFixed(1), cy: (360 + R() * 190).toFixed(1), rx: (2 + R() * 3).toFixed(1), ry: (1.2 + R() * 1.6).toFixed(1), fill: '#d9c7a2', stroke: '#a58f68', 'stroke-width': .6 }, sp);
-        const w = $('#windows');
-        for (let r = 0; r < 2; r++) for (let c = 0; c < 9; c++) { const x = 570 + c * 24; if (x > 650 && x < 696 && r === 1) continue; el('rect', { x, y: 272 + r * 30, width: 14, height: 16, fill: '#c4d8e3', stroke: '#9db0bc', 'stroke-width': .6 }, w); el('path', { d: `M${x + 7} ${272 + r * 30} V${288 + r * 30}`, stroke: '#9db0bc', 'stroke-width': .5 }, w); }
-        const tr = $('#trees');
-        [20, 70, 128, 190, 250, 318, 380, 440, 505, 830, 880, 935, 985].forEach(x => HH.tree(tr, x, 332, 0.8 + R() * 0.45));
         const st = $('#starsBg');
         for (let i = 0; i < 110; i++) el('circle', { cx: (R() * 1000).toFixed(1), cy: (R() * 300).toFixed(1), r: (0.4 + R() * 1.1).toFixed(2), fill: '#fffbe8', 'fill-opacity': (0.4 + R() * 0.6).toFixed(2) }, st);
         const cr = $('#craters');
         for (let i = 0; i < 11; i++) { const x = R() * 1000, y = 360 + R() * 190, rx = 8 + R() * 26; el('ellipse', { cx: x.toFixed(1), cy: y.toFixed(1), rx: rx.toFixed(1), ry: (rx * 0.28).toFixed(1), fill: '#77746d', 'fill-opacity': .45, stroke: '#615e58', 'stroke-width': .6 }, cr); el('path', { d: `M${(x - rx * 0.8).toFixed(1)} ${(y + rx * 0.12).toFixed(1)} Q${x.toFixed(1)} ${(y + rx * 0.36).toFixed(1)} ${(x + rx * 0.8).toFixed(1)} ${(y + rx * 0.12).toFixed(1)}`, fill: 'none', stroke: '#d8d5ce', 'stroke-width': .8, opacity: .7 }, cr); }
         for (let i = 0; i < 220; i++) el('circle', { cx: (R() * 1000).toFixed(1), cy: (346 + R() * 212).toFixed(1), r: (0.5 + R() * 1.1).toFixed(2), fill: '#6d6a64', 'fill-opacity': (0.2 + R() * 0.35).toFixed(2) }, cr);
         const pr = $('#prot');
-        for (let d = 0; d <= 90; d += 10) { const r = d * Math.PI / 180; el('line', { x1: (PIV.x + 56 * Math.cos(r)).toFixed(1), y1: (PIV.y - 56 * Math.sin(r)).toFixed(1), x2: (PIV.x + 64 * Math.cos(r)).toFixed(1), y2: (PIV.y - 64 * Math.sin(r)).toFixed(1), stroke: '#9b8a68', 'stroke-width': .7 }, pr); }
-        KEYS.forEach(k => { const r = CATS[k].a * Math.PI / 180; el('circle', { cx: (PIV.x + 60 * Math.cos(r)).toFixed(1), cy: (PIV.y - 60 * Math.sin(r)).toFixed(1), r: 3, fill: CATS[k].color, stroke: '#fff', 'stroke-width': .8 }, pr); });
+        // little coloured dots on the dome mark the three test angles
+        KEYS.forEach(k => { const r = CATS[k].a * Math.PI / 180; el('circle', { cx: (PIV.x + 62 * Math.cos(r)).toFixed(1), cy: (PIV.y - 62 * Math.sin(r)).toFixed(1), r: 4, fill: CATS[k].color, stroke: '#fff', 'stroke-width': 1.2 }, pr); });
       })();
 
       /* physics */
@@ -158,6 +124,12 @@
 
       function drawRuler() {
         const g = $('#ruler'); g.innerHTML = ''; const s = scale(), pp = PAW * s;
+        if (state.world === 'earth') {
+          // the ruler picture, stretched so each of its marks is one paw step
+          const k = pp / RULER.step;
+          el('image', { href: 'img/ruler.png', x: (X0 - RULER.t0 * k).toFixed(1), y: (GROUND + 8 - RULER.line * k).toFixed(1), width: (RULER.w * k).toFixed(1), height: (RULER.h * k).toFixed(1) }, g);
+          return;
+        }
         const step = [1, 5, 10, 20, 50].find(n => n * pp >= 36);
         el('line', { x1: X0, y1: GROUND + 4, x2: RIGHT, y2: GROUND + 4, stroke: '#fffaf0', 'stroke-width': 2.4, 'stroke-linecap': 'round', opacity: .92 }, g);
         for (let k = 0; X0 + k * pp <= RIGHT; k += step) {
@@ -229,7 +201,7 @@
           const k = t / T, wx = vx * t, wy = vy * t - g * t * t / 2, sc = toScreen(wx, wy, s);
           const x = sc.x + off.x * (1 - k), y = sc.y + off.y * (1 - k);
           const vxs = vx * s - off.x / T, vys = -(vy - g * t) * s - off.y / T;
-          const rot = Math.atan2(vys, vxs) * 180 / Math.PI + 90;
+          const rot = Math.atan2(vys, vxs) * 180 / Math.PI * .3;   // stays mostly upright, knot on top, tilting a little with the flight
           fly.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})`);
           pts.push(x.toFixed(1) + ',' + y.toFixed(1)); trail.setAttribute('points', pts.join(' '));
           if (t < T) requestAnimationFrame(frame); else land(R, x, trail);
@@ -304,7 +276,7 @@
 
       function introOverlay() {
         ui.show(`<div class="ov-card center">
-          <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 120 120" aria-hidden="true"><use href="#squirrel" width="120" height="120"/></svg></div>
+          <div class="chars">${HH.OWL_SVG}</div>
           <p class="eyebrow">운동장 · 힘과 움직임</p><h2>물풍선 멀리 던지기</h2>
           <p class="lead">운동장에서 물풍선을 던져 보자.<br>어떻게 던져야 가장 멀리 갈까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);

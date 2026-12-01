@@ -14,19 +14,19 @@
         : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="#c9d2e6" fill-opacity=".55" stroke="#8a9ab3" stroke-width="1.5"/>`;
     }
     return `<div class="hero"><img src="img/hero.webp" width="1938" height="811" alt="별이 빛나는 밤, 유리 돔과 하얀 고리, 전망 탑이 있는 미래 도시의 호호박사 과학관. 실험을 마칠 때마다 고리에 불이 하나씩 켜진다.">
-      <svg viewBox="0 0 1938 811" aria-hidden="true">${lights}</svg></div>`;
+      <svg viewBox="0 0 1938 811" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${lights}</svg></div>`;
   }
 
   HH.view('map', {
     mount(root) {
       const done = HH.doneCount();
       root.innerHTML = `
-        <div class="map-top">
-          <div><p class="eyebrow">초등 저학년 과학 체험</p><h1>호호박사의 과학 놀이터</h1></div>
-          <div class="prog" style="min-width:min(320px,100%)"><p>과학관 불 밝히기 <b>${done}</b> / ${TOTAL_EXPS}</p><div class="prog-bar"><i style="width:${(done / TOTAL_EXPS * 100).toFixed(1)}%"></i></div></div>
+        <div class="home-top">
+          <div class="home-title"><p class="eyebrow">초등 저학년 과학 체험</p><h1>호호박사의 과학 놀이터</h1></div>
+          <div class="bubble home-say" id="homeSay" aria-live="polite"></div>
+          <div class="prog"><p>과학관 불 밝히기 <b>${done}</b> / ${TOTAL_EXPS}</p><div class="prog-bar"><i style="width:${(done / TOTAL_EXPS * 100).toFixed(1)}%"></i></div></div>
         </div>
         <div class="stage-wrap" style="background:#1d2560">${heroSVG(done)}</div>
-        <div class="box guide-box"><div class="guide"><div class="portrait" id="portrait"></div><div class="bubble" id="bubble" aria-live="polite"></div></div></div>
         <div class="menu">${ZONES.map(z => `
           <section class="zone-sec" style="--z:${ZCOL[z.id]}">
             <h2 class="zone-h"><span class="zdot" aria-hidden="true"></span>${z.name}<small>${z.sub}</small></h2>
@@ -39,10 +39,10 @@
           </section>`).join('')}</div>`;
       
       
-      const ui = HH.ui(root);
-      if (done === 0) ui.say('owl', '어서 와! 여기는 <b>호호박사 과학관</b>이야. 실험을 마칠 때마다 과학관 고리에 <b>불이 하나씩</b> 켜진단다. 아래에서 하고 싶은 실험을 골라 봐!');
-      else if (done < TOTAL_EXPS) ui.say('owl', `과학관에 불이 <b>${done}개</b> 켜졌어! 아직 켜지지 않은 실험도 해 볼까?`, true);
-      else ui.say('owl', '과학관의 불이 모두 켜졌어! 너는 정말 훌륭한 과학자야!', true);
+      const msg = done === 0 ? '어서 와! 실험을 마칠 때마다 과학관 고리에 <b>불이 하나씩</b> 켜진단다. 아래에서 하고 싶은 실험을 골라 봐!'
+        : done < TOTAL_EXPS ? `과학관에 불이 <b>${done}개</b> 켜졌어! 아직 켜지지 않은 실험도 해 볼까?`
+        : '과학관의 불이 모두 켜졌어! 너는 정말 훌륭한 과학자야!';
+      root.querySelector('#homeSay').innerHTML = `<span class="who">호호박사</span>${msg}`;
     }
   });
 

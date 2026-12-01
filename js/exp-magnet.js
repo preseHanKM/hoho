@@ -205,6 +205,7 @@
             else if (!st.saidReach) say('owl', `쇠붙이 <b>${n}개</b>를 낚았어!`, true);
             setTimeout(() => { if (!alive()) return; objs = objs.filter(o => o.state !== 'stuck'); rig.stuck = []; rig.chain = 0; refill(); render(); }, chain ? 1600 : 700);
           } else say('squirrel', '아무것도 안 붙었어. 그 근처에는 쇠붙이가 없나 봐!');
+          HH.playTry(root);
         }
         renderControls(); render();
       }

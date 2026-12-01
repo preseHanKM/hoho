@@ -106,7 +106,7 @@
     <div><h3>교실에서 실제로 해 보기</h3><p>찰흙이나 지점토를 모둠마다 같은 양으로 나눠 주고 구슬(또는 동전) 싣기 대회를 하면 화면 속 결과를 직접 확인할 수 있습니다. 이 놀이터는 배를 단면으로 단순하게 계산한 모습입니다.</p></div>`;
 
   HH.register({
-    id: 'clayboat',
+    id: 'clayboat', goal: 3, manualTry: true,
     cards: [
       { id: 'clay-shape', no: 1, text: '가라앉는 찰흙도 속이 빈 배 모양으로 만들면 떠요.', art: art1 },
       { id: 'clay-best', no: 2, text: '같은 찰흙이라도 바닥 넓이와 벽 높이를 알맞게 만들면 짐을 가장 많이 실어요.', art: art2 }
@@ -206,7 +206,7 @@
         } else if (st.phase === 'play') {
           if (body.sinking) {
             const n = st.m - 1; st.sinking = false; st.sunk = true;
-            st.best[st.W] = Math.max(st.best[st.W] || 0, n); st.record = Math.max(st.record, n);
+            st.best[st.W] = Math.max(st.best[st.W] || 0, n); st.record = Math.max(st.record, n); HH.playTry(root);
             const top = n >= BEST;
             say(top ? 'owl' : 'squirrel', top ? `구슬 <b>${n}개</b>까지 실었어! 이게 <b>최고 기록</b>이야!` : `앗, 가라앉았어! 이 배는 구슬 <b>${n}개</b>까지 실을 수 있었어. 배 모양을 바꿔 볼까?`, top);
             renderControls();

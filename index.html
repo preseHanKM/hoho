@@ -20,7 +20,7 @@
 html,body{background:var(--paper);color:var(--ink)}
 body{font-family:var(--body);font-size:16px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 40px}
-.app{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.app{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .span2{grid-column:span 2}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
@@ -247,6 +247,112 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4v
 @keyframes glow{0%,100%{box-shadow:0 3px 0 var(--leaf-dark),0 0 0 0 rgba(79,122,63,.5)}50%{box-shadow:0 3px 0 var(--leaf-dark),0 0 0 8px rgba(79,122,63,0)}}
 @media (prefers-reduced-motion:reduce){.portrait.cheer,.navbtn.pop,.ov-card,.btn.glow{animation:none}}
 
+/* compact sizing so a whole step fits on a laptop/Chromebook screen with little scrolling */
+:root{--stage-h:max(280px,calc(100vh - 205px))}
+/* experiment: stage on the left, the step's choices stacked on the right, talk and results underneath */
+.play-area{display:flex;gap:10px;align-items:stretch;justify-content:center}
+.stage-col{flex:1 1 auto;min-width:0;display:grid;gap:6px;align-content:start}
+.ctrl-col{flex:0 0 300px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.guide-strip .guide{align-items:center;gap:8px}
+.guide-strip .portrait{flex-basis:46px;width:46px}
+.guide-strip .bubble{font-size:16px;padding:7px 14px;border-color:#e1c98f;background:#fffdf6}
+.guide-strip .bubble::before{top:50%;margin-top:-6px;background:#fffdf6;border-color:#e1c98f}
+.guide-strip .who{display:inline;margin:0 8px 0 0;font-size:14px;color:#9c7a2e}
+.ctrl-col #controls{flex:1;display:flex;flex-direction:column}
+.ctrl-col .angles.tiles{flex:1;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(96px,1fr)}
+.ctrl-col .angles.tiles .ang{display:block;position:relative;padding:0;overflow:hidden;min-height:76px;border-radius:12px}
+.ctrl-col .angles.tiles .ang>svg{position:absolute;left:0;top:0;right:0;bottom:30px;width:100%;height:calc(100% - 30px);max-width:none}
+.ctrl-col .angles.tiles .ang>span{position:absolute;left:0;right:0;bottom:0;height:30px;display:grid;place-items:center;white-space:nowrap;background:#fff;font-size:17px;border-top:1px solid var(--line)}
+.ctrl-col .angles.tiles .ang>span~span{display:none}
+.ctrl-col .angles.tiles .ang::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.ctrl-col .angles.tiles .ang.on::after{box-shadow:inset 0 0 0 4px var(--c)}
+.ctrl-col .angles.tiles .ang .done{z-index:1;top:6px;right:8px;width:24px;height:24px;border-radius:50%;background:#fffdf6;display:grid;place-items:center;box-shadow:0 1px 3px rgba(59,50,38,.25)}
+.ctrl-col .angles.icons{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ctrl-col .row{flex-direction:column;align-items:stretch;gap:8px}
+.ctrl-col .row>span:empty{display:none}
+.ctrl-col .throw{width:100%}
+.ctrl-col .row .btn{width:100%}
+.ctrl-col .shelf .token{flex:1 1 40%}
+.panel{grid-template-columns:minmax(0,1fr)!important}
+.panel #side{width:min(100%,760px);justify-self:center}
+.panel #side .chart{max-width:520px;margin-inline:auto}
+@media (max-width:900px){
+  .play-area{flex-direction:column}
+  .stage-col{max-width:none!important}
+  .ctrl-col{flex:none}
+  .ctrl-col .angles.tiles{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:110px}
+  .panel{grid-template-columns:minmax(0,1fr)!important}
+}
+body{font-size:15px;padding-block:6px 24px}
+.app,#view,#view>div{gap:8px}
+.shell{padding-bottom:6px}
+.brand{font-size:18px}.brand svg{width:28px}
+.navbtn{font-size:15px;padding:4px 12px}
+h1{font-size:clamp(20px,2.4vw,27px)}
+.eyebrow{font-size:12px}
+.top{gap:6px 16px}
+.stepbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.steps{font-size:15px}.steps li{padding:3px 10px}
+.ghost{font-size:14px;padding:4px 10px}
+.stage-wrap.fit{width:100%;margin-inline:auto}
+.legend{margin-top:-2px;justify-content:center}
+.panel{gap:8px}
+.box{padding:10px 12px}
+.portrait{flex-basis:62px;width:62px}
+.guide{gap:10px}
+.bubble{font-size:15.5px;padding:8px 10px}
+.lab{font-size:16px;margin-bottom:6px}
+.angles{gap:6px}
+.ang{font-size:15px;padding:4px 4px 6px}
+.ang svg{max-width:96px}
+.row{margin-top:8px}
+.throw{font-size:19px;padding:8px 20px}
+.btn{font-size:16px;padding:8px 16px}
+.btn.small{font-size:14px;padding:5px 12px}
+.score{font-size:16px;margin-top:8px}.score b{font-size:21px}
+.mtable{font-size:14px}.mtable td{padding:4px 6px}
+.token{min-width:74px;padding:4px 6px 6px}.token svg.an{width:46px;height:46px}
+.teacher{padding:8px 14px}.teacher summary{font-size:16px}
+.ov-card{padding:16px 18px;gap:10px;width:min(680px,100%)}
+.ov-card h2{font-size:24px}
+.lead{font-size:17px}
+.chars svg{height:120px}.chars svg.sq{height:88px}
+.talk .portrait{flex-basis:54px;width:54px}
+.pick{font-size:17px;padding:6px 6px 8px}
+.dcard{grid-template-columns:130px 1fr;padding:10px 12px;gap:12px}
+.dtext{font-size:19px}
+.dsub{font-size:14px}
+.ov-chart{max-width:360px}
+
+/* play mission chip and the 미션 완료 card */
+.mission{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#fff4d6;border:1.5px solid #e0b04a;font-family:var(--display);font-size:14px;color:#8a5a12}
+.mission i{width:11px;height:11px;border-radius:50%;border:1.5px solid #d9a13a;background:#fff}
+.mission i.on{background:#f2b632;border-color:#c98a12}
+.mission b{font-weight:400;margin-left:2px}
+.mission.pop{animation:pop .6s ease}
+.done-hoho{width:150px;height:auto;display:block}
+.done-card h2{font-size:32px;color:var(--clay-dark)}
+
+/* home: 호호박사 by the title, smaller museum picture, a 호호박사 peeking over every zone */
+.home-top{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(200px,260px);align-items:center;gap:8px 14px}
+.chars img.hoho-big{height:150px;width:auto;display:block}
+.chars img.dotori-big{height:118px;width:auto;display:block;margin-left:-14px}
+.talk .portrait img{width:100%;height:auto;display:block}
+.home-title h1{white-space:nowrap}
+.home-say{font-size:15px}
+.home-say::before{display:none}
+.hero{height:clamp(130px,24vh,230px);overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:center}
+.menu{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.zone-sec{padding:10px 12px;gap:8px}
+.zone-h{font-size:19px}
+.xbtns{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.xbtn{min-height:0;padding:8px 10px 7px;gap:2px}
+.xbtn strong{font-size:16.5px}
+.xbtn span{font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xbtn em{font-size:11.5px;margin-top:3px}
+@media (max-width:900px){.home-top{grid-template-columns:auto minmax(0,1fr)}.home-say,.home-top .prog{grid-column:1/-1}.home-title h1{white-space:normal}}
+
 @media (max-width:900px){.panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.panel .guide-box,.span2{grid-column:1/-1}}
 @media (max-width:600px){
   .panel{grid-template-columns:minmax(0,1fr)}
@@ -366,106 +472,23 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4v
   <!-- 호호박사: 실험복을 입은 아기 호랑이 (img/hoho.webp) -->
   <symbol id="owl" viewBox="0 0 120 150"><image href="img/hoho.webp" x="0" y="0" width="120" height="150" preserveAspectRatio="xMidYMax meet"/></symbol>
 
-  <!-- 도토리: a red squirrel holding an acorn -->
-  <symbol id="squirrel" viewBox="0 0 120 120">
-    <path d="M46 104 C14 102 4 70 14 46 C22 26 40 14 54 22 C64 28 60 42 48 44 C38 46 34 56 38 68 C42 80 52 88 54 100 Z" fill="url(#sqTail)" stroke="#7a3e16" stroke-width="1"/>
-    <g fill="none" stroke-linecap="round">
-      <g stroke="#f0b57d" stroke-width=".8" opacity=".85"><path d="M20 60 q4 -10 10 -14"/><path d="M18 76 q6 -6 8 -14"/><path d="M30 30 q8 -6 16 -4"/><path d="M26 92 q8 0 12 -8"/><path d="M34 40 q-6 4 -8 12"/></g>
-      <g stroke="#86400f" stroke-width=".7" opacity=".7"><path d="M15 52 q2 -10 8 -16"/><path d="M22 84 q-3 -6 -3 -12"/><path d="M42 24 q6 0 10 4"/></g>
-    </g>
-    <path d="M50 106 C42 88 46 66 62 60 C78 54 90 72 88 92 C87 104 74 110 50 106 Z" fill="url(#sqFur)" stroke="#7a3e16" stroke-width="1"/>
-    <path d="M72 68 C84 72 86 92 80 104 C72 106 68 92 68 82 C68 76 69 70 72 68 Z" fill="#f2e2c4" stroke="#c9a57a" stroke-width=".6"/>
-    <path d="M52 100 C52 88 62 84 70 92 C74 98 70 106 60 107 Z" fill="url(#sqFur)" stroke="#7a3e16" stroke-width=".9"/>
-    <ellipse cx="63" cy="107.5" rx="11" ry="3.6" fill="#a85a26" stroke="#7a3e16" stroke-width=".8"/>
-    <path d="M66 58 C60 44 68 30 82 30 C96 30 104 42 100 54 C98 62 88 66 78 66 C72 66 68 63 66 58 Z" fill="url(#sqFur)" stroke="#7a3e16" stroke-width="1"/>
-    <path d="M74 34 C72 26 72 18 74 12 C80 18 84 26 84 32 Z" fill="#b5622a" stroke="#7a3e16" stroke-width=".9"/>
-    <path d="M76 30 C75 24 75 20 76 17 C79 21 81 26 81 30 Z" fill="#e7b08a"/>
-    <path d="M74 12 l-2 -5 M75 12 l0 -6 M76 13 l2 -5" stroke="#7a3e16" stroke-width=".8" stroke-linecap="round"/>
-    <ellipse cx="92" cy="56" rx="7" ry="4.5" fill="#f2e2c4"/>
-    <circle cx="88" cy="44" r="5.2" fill="none" stroke="#f2e2c4" stroke-width="1"/>
-    <circle cx="88" cy="44" r="3.8" fill="#1b120c"/><circle cx="89.3" cy="42.7" r="1.3" fill="#fff"/>
-    <ellipse cx="101" cy="50" rx="2" ry="1.6" fill="#3a2418"/>
-    <path d="M100 53 q-2 3 -5 2" stroke="#3a2418" stroke-width=".8" fill="none"/>
-    <path d="M98 52 l12 -3 M98 53 l12 2 M97 54 l10 6" stroke="#6d5a48" stroke-width=".5"/>
-    <path d="M78 68 C86 66 92 70 92 78" stroke="#8a4a1f" stroke-width="5" stroke-linecap="round" fill="none"/>
-    <ellipse cx="97" cy="78" rx="5.5" ry="6.5" fill="url(#acornG)" stroke="#6e4220" stroke-width=".8"/>
-    <path d="M91 74 Q97 66 103 74 Z" fill="#7a5636" stroke="#4e3420" stroke-width=".8"/>
-    <path d="M97 69 l1 -3" stroke="#4e3420" stroke-width="1" stroke-linecap="round"/>
-    <circle cx="92" cy="80" r="3" fill="#a85a26" stroke="#7a3e16" stroke-width=".6"/>
-  </symbol>
+  <!-- 도토리: 고글을 쓴 아기 다람쥐 (img/dotori.webp) -->
+  <symbol id="squirrel" viewBox="0 0 120 120"><image href="img/dotori.webp" x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMax meet"/></symbol>
 
-  <!-- 토끼: 동글동글 아기 토끼, 당근을 안고 있어요 (오른쪽을 살짝 봐요) -->
-  <symbol id="rabbit" viewBox="0 0 100 100">
-    <circle cx="27" cy="86" r="7" fill="#ffffff" stroke="#d8cfc4" stroke-width=".8"/>
-    <path d="M34 98 C27 96 27 83 32 74 C36 67 45 63 54 63 C64 63 72 68 74 78 C76 88 72 97 66 98 Z" fill="url(#rabFur)" stroke="#b8aa98" stroke-width=".9"/>
-    <ellipse cx="55" cy="85" rx="9" ry="10" fill="#fffdf8"/>
-    <ellipse cx="44" cy="97" rx="9" ry="3.8" fill="#fffaf4" stroke="#b8aa98" stroke-width=".8"/><ellipse cx="65" cy="97" rx="9" ry="3.8" fill="#fffaf4" stroke="#b8aa98" stroke-width=".8"/>
-    <circle cx="41" cy="96.5" r="1.3" fill="#f2b8bd"/><circle cx="62" cy="96.5" r="1.3" fill="#f2b8bd"/>
-    <path d="M58 72 L66 92 L70 70 Z" fill="#f08c3c" stroke="#c2621e" stroke-width=".8" stroke-linejoin="round"/>
-    <path d="M60 78 h4 M62 84 h4" stroke="#c2621e" stroke-width=".6"/>
-    <path d="M63 71 C60 64 62 62 64 66 C64 61 67 61 66 67 C69 63 71 65 67 70 Z" fill="#6aa84f" stroke="#3f7a35" stroke-width=".6"/>
-    <ellipse cx="57" cy="78" rx="5" ry="4" fill="#fffaf4" stroke="#b8aa98" stroke-width=".8"/><ellipse cx="70" cy="77" rx="4.5" ry="4" fill="#fffaf4" stroke="#b8aa98" stroke-width=".8"/>
-    <path d="M38 25 C32 13 33 3 38 2 C44 1 47 12 46 24 Z" fill="url(#rabFur)" stroke="#b8aa98" stroke-width=".9"/>
-    <path d="M39.5 21 C36.5 13 37 6 39 5 C42 5 44 13 43.5 21 Z" fill="#f7c4c8"/>
-    <path d="M55 23 C56 10 61 1 66.5 3 C71.5 6 66 16 60.5 25 Z" fill="url(#rabFur)" stroke="#b8aa98" stroke-width=".9"/>
-    <path d="M57.5 20 C59 11 62 6 64.5 6.5 C67 8 64 15 60.5 21 Z" fill="#f7c4c8"/>
-    <ellipse cx="52" cy="41" rx="25" ry="22" fill="url(#rabFur)" stroke="#b8aa98" stroke-width=".9"/>
-    <path d="M44 21 q3 -3 6 0 q3 -3 6 0" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
-    <ellipse cx="45" cy="40" rx="4.4" ry="5.2" fill="#2a1d18"/><ellipse cx="62" cy="40" rx="4.4" ry="5.2" fill="#2a1d18"/>
-    <circle cx="46.6" cy="38" r="1.8" fill="#fff"/><circle cx="63.6" cy="38" r="1.8" fill="#fff"/>
-    <circle cx="43.8" cy="42.2" r=".8" fill="#fff"/><circle cx="60.8" cy="42.2" r=".8" fill="#fff"/>
-    <ellipse cx="39" cy="48" rx="4.2" ry="2.5" fill="#f4a0a8" opacity=".7"/><ellipse cx="68" cy="48" rx="4.2" ry="2.5" fill="#f4a0a8" opacity=".7"/>
-    <path d="M51.6 45.6 h4 l-2 2.4 Z" fill="#e88a96" stroke="#c96b78" stroke-width=".5" stroke-linejoin="round"/>
-    <path d="M53.6 48 v1.4 M53.6 49.4 q-1.8 2 -3.4 .4 M53.6 49.4 q1.8 2 3.4 .4" stroke="#8a5a5a" stroke-width=".9" fill="none" stroke-linecap="round"/>
-    <path d="M70 45 l7 -1.5 M70 47 l7 .5 M36 45 l-6 -1.5" stroke="#c9bdae" stroke-width=".5"/>
-  </symbol>
+  <!-- 토끼: 주황 스카프를 맨 아기 토끼 (img/rabbit.webp) -->
+  <symbol id="rabbit" viewBox="0 0 100 100"><image href="img/rabbit.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></symbol>
+  <!-- 고양이: 민트 스카프를 맨 아기 고양이 (img/cat.webp) -->
+  <symbol id="cat" viewBox="0 0 100 100"><image href="img/cat.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></symbol>
+  <!-- 코끼리: 노란 스카프를 맨 아기 코끼리 (img/elephant.webp) -->
+  <symbol id="elephant" viewBox="0 0 100 100"><image href="img/elephant.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></symbol>
 
-  <!-- 너구리: 까만 눈 마스크와 줄무늬 꼬리의 아기 너구리 -->
-  <symbol id="raccoon" viewBox="0 0 100 100">
-    <path d="M32 92 C14 95 6 82 11 71 C15 62 27 62 30 70 C25 71 22 77 25 82 C29 87 34 87 36 87 Z" fill="url(#racFur)" stroke="#6d5b47" stroke-width=".9"/>
-    <path d="M13 69 C16 66 21 66 24 68 L22 72 C19 70 16 71 14 73 Z M10 79 C13 78 16 79 18 81 L16 85 C14 83 12 83 10 84 Z M19 89 C21 87 25 87 27 88 L27 92 C25 91 22 91 20 92 Z" fill="#4a3d30"/>
-    <path d="M33 98 C26 95 26 82 31 73 C36 65 46 62 54 62 C65 62 73 68 75 79 C77 89 72 97 66 98 Z" fill="url(#racFur)" stroke="#6d5b47" stroke-width=".9"/>
-    <ellipse cx="54" cy="84" rx="10" ry="10.5" fill="#f6e9d2"/>
-    <ellipse cx="43" cy="97" rx="9" ry="3.8" fill="#4a3d30"/><ellipse cx="65" cy="97" rx="9" ry="3.8" fill="#4a3d30"/>
-    <ellipse cx="40" cy="77" rx="4.5" ry="6" fill="#4a3d30" transform="rotate(20 40 77)"/><ellipse cx="69" cy="77" rx="4.5" ry="6" fill="#4a3d30" transform="rotate(-20 69 77)"/>
-    <path d="M31 28 C28 15 35 10 43 19 Z" fill="#6d5b47" stroke="#4a3d30" stroke-width=".9" stroke-linejoin="round"/><path d="M33 25 C32 17 36 15 40 19 Z" fill="#f6e9d2"/>
-    <path d="M62 18 C69 9 77 12 75 26 Z" fill="#6d5b47" stroke="#4a3d30" stroke-width=".9" stroke-linejoin="round"/><path d="M65 19 C70 14 74 16 73 23 Z" fill="#f6e9d2"/>
-    <path d="M26 42 C26 28 38 19 52 19 C67 19 79 28 79 42 C79 55 67 63 52 63 C38 63 26 55 26 42 Z" fill="#cfae84" stroke="#6d5b47" stroke-width=".9"/>
-    <path d="M27 46 l-5 2 l5 2 l-3 4 l6 -1 M78 46 l5 2 l-5 2 l3 4 l-6 -1" fill="#cfae84" stroke="#6d5b47" stroke-width=".7" stroke-linejoin="round"/>
-    <path d="M52 21 V30" stroke="#6d5b47" stroke-width="3" stroke-linecap="round"/>
-    <ellipse cx="43.5" cy="41" rx="8.5" ry="6.8" fill="#4a3d30" transform="rotate(-14 43.5 41)"/><ellipse cx="62.5" cy="41" rx="8.5" ry="6.8" fill="#4a3d30" transform="rotate(14 62.5 41)"/>
-    <ellipse cx="44.5" cy="40.5" rx="3.8" ry="4.4" fill="#120c08" stroke="#8a7560" stroke-width=".6"/><ellipse cx="61.5" cy="40.5" rx="3.8" ry="4.4" fill="#120c08" stroke="#8a7560" stroke-width=".6"/>
-    <circle cx="46" cy="38.8" r="1.7" fill="#fff"/><circle cx="63" cy="38.8" r="1.7" fill="#fff"/><circle cx="43.4" cy="42.4" r=".7" fill="#fff"/><circle cx="60.4" cy="42.4" r=".7" fill="#fff"/>
-    <ellipse cx="54" cy="51" rx="10" ry="7" fill="#fff6e8"/>
-    <ellipse cx="54.5" cy="48" rx="3.3" ry="2.4" fill="#2a1d14"/><ellipse cx="53.6" cy="47.3" rx="1.1" ry=".6" fill="#fff" opacity=".7"/>
-    <path d="M54.5 50.4 v1.4 M54.5 51.8 q-1.8 2 -3.4 .4 M54.5 51.8 q1.8 2 3.4 .4" stroke="#5a4636" stroke-width=".9" fill="none" stroke-linecap="round"/>
-    <ellipse cx="36" cy="51" rx="4" ry="2.4" fill="#f4a0a8" opacity=".6"/><ellipse cx="71" cy="51" rx="4" ry="2.4" fill="#f4a0a8" opacity=".6"/>
-  </symbol>
+  <!-- 고양이 (예전 너구리 자리): img/cat.webp -->
+  <symbol id="raccoon" viewBox="0 0 100 100"><image href="img/cat.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></symbol>
 
-  <!-- 반달가슴곰: 가슴에 하얀 반달 무늬가 있는 통통한 아기 곰 -->
-  <symbol id="bear" viewBox="0 0 100 100">
-    <path d="M27 98 C19 94 19 78 26 69 C33 60 45 57 54 57 C66 57 77 63 80 75 C83 89 77 97 70 98 Z" fill="url(#bearFur)" stroke="#0f0d0c" stroke-width=".9"/>
-    <path d="M39 69 Q54 85 69 69 Q54 77 39 69 Z" fill="#fffaf0" stroke="#d9d2c4" stroke-width=".6"/>
-    <ellipse cx="39" cy="97" rx="11" ry="4.4" fill="#2c2623" stroke="#0f0d0c" stroke-width=".7"/><ellipse cx="68" cy="97" rx="11" ry="4.4" fill="#2c2623" stroke="#0f0d0c" stroke-width=".7"/>
-    <ellipse cx="39" cy="96" rx="4" ry="2" fill="#c9a27a"/><ellipse cx="68" cy="96" rx="4" ry="2" fill="#c9a27a"/>
-    <ellipse cx="29" cy="80" rx="6" ry="9" fill="#2c2623" stroke="#0f0d0c" stroke-width=".7" transform="rotate(18 29 80)"/><ellipse cx="78" cy="80" rx="6" ry="9" fill="#2c2623" stroke="#0f0d0c" stroke-width=".7" transform="rotate(-18 78 80)"/>
-    <circle cx="31" cy="19" r="9" fill="url(#bearFur)" stroke="#0f0d0c" stroke-width=".8"/><circle cx="31" cy="19" r="4.6" fill="#c9a27a"/>
-    <circle cx="71" cy="19" r="9" fill="url(#bearFur)" stroke="#0f0d0c" stroke-width=".8"/><circle cx="71" cy="19" r="4.6" fill="#c9a27a"/>
-    <ellipse cx="51" cy="38" rx="28" ry="24" fill="url(#bearFur)" stroke="#0f0d0c" stroke-width=".9"/>
-    <path d="M40 18 q4 -2 8 0" stroke="#6b605a" stroke-width="1" fill="none" opacity=".7"/>
-    <ellipse cx="42" cy="36" rx="4.8" ry="5.4" fill="#0a0807" stroke="#7a6a60" stroke-width=".8"/><ellipse cx="62" cy="36" rx="4.8" ry="5.4" fill="#0a0807" stroke="#7a6a60" stroke-width=".8"/>
-    <circle cx="43.8" cy="34" r="2.1" fill="#fff"/><circle cx="63.8" cy="34" r="2.1" fill="#fff"/><circle cx="40.8" cy="38.6" r=".9" fill="#fff"/><circle cx="60.8" cy="38.6" r=".9" fill="#fff"/>
-    <ellipse cx="54" cy="48" rx="10.5" ry="7.8" fill="#c9a27a" stroke="#8a6e55" stroke-width=".6"/>
-    <ellipse cx="54.5" cy="44.6" rx="4" ry="2.8" fill="#1a1412"/><ellipse cx="53.4" cy="43.8" rx="1.3" ry=".7" fill="#fff" opacity=".7"/>
-    <path d="M54.5 47.4 v1.6 M54.5 49 q-2.2 2.4 -4.2 .4 M54.5 49 q2.2 2.4 4.2 .4" stroke="#5a3e2a" stroke-width=".9" fill="none" stroke-linecap="round"/>
-    <ellipse cx="35" cy="46" rx="4.4" ry="2.6" fill="#f08c9c" opacity=".55"/><ellipse cx="71" cy="46" rx="4.4" ry="2.6" fill="#f08c9c" opacity=".55"/>
-  </symbol>
+  <!-- 코끼리 (예전 반달곰 자리): img/elephant.webp -->
+  <symbol id="bear" viewBox="0 0 100 100"><image href="img/elephant.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></symbol>
 
-  <symbol id="balloon" viewBox="-16 -20 32 40">
-    <path d="M0 -17 C11 -17 15 -7 14 1 C13 10 6 15 0 15 C-6 15 -13 10 -14 1 C-15 -7 -11 -17 0 -17 Z" fill="url(#balloonG)" stroke="#1f5a8c" stroke-width=".9"/>
-    <ellipse cx="-6" cy="-7" rx="3.2" ry="6" transform="rotate(20 -6 -7)" fill="#fff" opacity=".65"/>
-    <path d="M-3 15 L3 15 L0 19 Z" fill="#2f73ad" stroke="#1f5a8c" stroke-width=".7"/>
-  </symbol>
+  <symbol id="balloon" viewBox="-16 -20 32 40"><image href="img/water-balloon.webp" x="-21.7" y="-22.2" width="43.4" height="43.4"/></symbol>
 
   <symbol id="paw" viewBox="0 0 20 20">
     <ellipse cx="10" cy="13.5" rx="5" ry="4" fill="currentColor"/>
@@ -492,23 +515,23 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4v
   <main id="view"></main>
 </div>
 
-<script src="js/core.js?v=n7"></script>
-<script src="js/map.js?v=n7"></script>
-<script src="js/exp-balloon.js?v=n7"></script>
-<script src="js/exp-seesaw.js?v=n7"></script>
-<script src="js/exp-pulley.js?v=n7"></script>
-<script src="js/exp-float.js?v=n7"></script>
-<script src="js/exp-clayboat.js?v=n7"></script>
-<script src="js/exp-magnet.js?v=n7"></script>
-<script src="js/exp-plane.js?v=n7"></script>
-<script src="js/exp-shadow.js?v=n7"></script>
-<script src="js/exp-xylophone.js?v=n7"></script>
-<script src="js/exp-parachute.js?v=n7"></script>
-<script src="js/exp-slide.js?v=n7"></script>
-<script src="js/exp-swing.js?v=n7"></script>
-<script src="js/exp-crane.js?v=n7"></script>
-<script src="js/exp-lever.js?v=n7"></script>
-<script src="js/exp-rocket.js?v=n7"></script>
-<script src="js/exp-cupphone.js?v=n7"></script>
-<script src="js/exp-race.js?v=n7"></script>
+<script src="js/core.js?v=n22"></script>
+<script src="js/map.js?v=n22"></script>
+<script src="js/exp-balloon.js?v=n22"></script>
+<script src="js/exp-seesaw.js?v=n22"></script>
+<script src="js/exp-pulley.js?v=n22"></script>
+<script src="js/exp-float.js?v=n22"></script>
+<script src="js/exp-clayboat.js?v=n22"></script>
+<script src="js/exp-magnet.js?v=n22"></script>
+<script src="js/exp-plane.js?v=n22"></script>
+<script src="js/exp-shadow.js?v=n22"></script>
+<script src="js/exp-xylophone.js?v=n22"></script>
+<script src="js/exp-parachute.js?v=n22"></script>
+<script src="js/exp-slide.js?v=n22"></script>
+<script src="js/exp-swing.js?v=n22"></script>
+<script src="js/exp-crane.js?v=n22"></script>
+<script src="js/exp-lever.js?v=n22"></script>
+<script src="js/exp-rocket.js?v=n22"></script>
+<script src="js/exp-cupphone.js?v=n22"></script>
+<script src="js/exp-race.js?v=n22"></script>
 <script>HH.start();</script>

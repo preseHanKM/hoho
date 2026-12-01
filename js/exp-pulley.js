@@ -11,9 +11,9 @@
   const KEYS = ['fixed', 'movable', 'combo'];
   const LOADS = [
     { id: 'rabbit', name: '토끼', w: 1, kinds: ['rabbit'] },
-    { id: 'raccoon', name: '너구리', w: 2, kinds: ['raccoon'] },
-    { id: 'bear', name: '반달곰', w: 4, kinds: ['bear'] },
-    { id: 'both', name: '반달곰과 너구리', w: 6, kinds: ['bear', 'raccoon'] }
+    { id: 'raccoon', name: '고양이', w: 2, kinds: ['raccoon'] },
+    { id: 'bear', name: '코끼리', w: 4, kinds: ['bear'] },
+    { id: 'both', name: '코끼리와 고양이', w: 6, kinds: ['bear', 'raccoon'] }
   ];
   const STRENGTH = 3, SPEED = 105;
 
@@ -94,13 +94,13 @@
 
   const TEACHER = `
     <div><h3>이 실험에서 발견하는 것</h3><p>고정도르래는 힘의 방향만 바꿔 주고 드는 힘은 그대로입니다. 움직도르래는 드는 힘이 절반으로 줄지만 줄은 두 배로 당겨야 합니다. 두 도르래를 함께 쓰면 힘도 줄고 아래로 당길 수 있습니다.</p></div>
-    <div><h3>수업 흐름</h3><ul><li>예상: 고정도르래와 움직도르래 중 힘이 덜 드는 것 고르기. 도토리는 “도르래는 다 똑같다”고 말합니다.</li><li>실험: 세 가지 방법으로 아기곰 바구니를 3칸 높이까지 올립니다. 용수철저울로 힘을, 줄의 색 테이프로 당긴 길이를 셉니다.</li><li>발견: 힘과 줄 길이를 표로 비교합니다.</li><li>놀이: 추 3개만큼만 당길 수 있는 도토리가 더 무거운 짐을 올리도록 도르래를 고릅니다.</li></ul></div>
+    <div><h3>수업 흐름</h3><ul><li>예상: 고정도르래와 움직도르래 중 힘이 덜 드는 것 고르기. 도토리는 “도르래는 다 똑같다”고 말합니다.</li><li>실험: 세 가지 방법으로 아기 코끼리 바구니를 3칸 높이까지 올립니다. 용수철저울로 힘을, 줄의 색 테이프로 당긴 길이를 셉니다.</li><li>발견: 힘과 줄 길이를 표로 비교합니다.</li><li>놀이: 추 3개만큼만 당길 수 있는 도토리가 더 무거운 짐을 올리도록 도르래를 고릅니다.</li></ul></div>
     <div><h3>함께 던지기 좋은 질문</h3><ul><li>고정도르래는 힘이 그대로인데 왜 쓸까?</li><li>힘이 덜 드는 대신 무엇을 더 해야 했을까?</li><li>우리 주변에서 도르래는 어디에 있을까? (국기 게양대, 블라인드, 기중기)</li></ul></div>
     <div><h3>교과 연계</h3><p>4학년 과학 「물체의 무게」의 용수철저울 사용 경험, 고학년 과학의 도구 원리(도르래)를 미리 맛보는 활동. 2학년 수학 「곱셈구구」의 2배 개념과도 이어집니다.</p></div>
     <div><h3>참고</h3><p>이 놀이터는 도르래 무게와 마찰을 뺀 모습입니다. 실제로는 움직도르래도 힘이 정확히 절반보다 조금 더 듭니다.</p></div>`;
 
   HH.register({
-    id: 'pulley',
+    id: 'pulley', goal: 3, manualTry: true,
     cards: [
       { id: 'pulley-half', no: 1, text: '움직도르래를 쓰면 힘은 반만 들지만, 줄은 두 배로 당겨야 해요.', art: art1 },
       { id: 'pulley-heavy', no: 2, text: '힘이 약해도 움직도르래를 쓰면 무거운 짐을 올릴 수 있어요.', art: art2 }
@@ -240,7 +240,7 @@
           const done = KEYS.every(k => st.results[k]);
           say('owl', `<b>도착!</b> ${s.by} 올렸더니 힘은 <b>추 ${f}개</b>, 줄은 <b>${rope}칸</b> 당겼어.` + (done ? ' 세 가지를 다 해 봤네. <b>발견하기</b>를 눌러 봐!' : ' 다른 도르래로도 올려 볼까?'), true);
         } else {
-          st.hits++; st.lifted[st.load.id] = true;
+          st.hits++; st.lifted[st.load.id] = true; HH.playTry(root);
           say('owl', `<b>도착!</b> 도토리가 ${HH.josa(st.load.name, '을', '를')} 올렸어! 힘은 추 ${f}개만 들었어.`, true);
           if (st.load.w > STRENGTH && !HH.hasCard('pulley-heavy')) setTimeout(() => { if (alive()) heavyCard(); }, 900);
         }
@@ -268,14 +268,14 @@
         const c = $('#controls'), side = $('#side');
         if (st.phase === 'test' || st.phase === 'discover') {
           c.innerHTML = `<p class="lab">도르래를 골라 봐</p>${setupButtons()}${pullRow()}`;
-          side.innerHTML = `<p class="lab">아기곰 바구니 (추 4개)</p>${resultTable()}${KEYS.every(k => st.results[k]) ? '<button type="button" class="btn primary wide glow" data-act="discover">발견하기</button>' : ''}`;
+          side.innerHTML = `<p class="lab">아기 코끼리 바구니 (추 4개)</p>${resultTable()}${KEYS.every(k => st.results[k]) ? '<button type="button" class="btn primary wide glow" data-act="discover">발견하기</button>' : ''}`;
         } else if (st.phase === 'play') {
           c.innerHTML = `<p class="lab">도르래를 골라 봐</p>${setupButtons()}${pullRow()}`;
           side.innerHTML = `<p class="lab">무엇을 올릴까?</p><div class="shelf">${LOADS.map(l => `<button type="button" class="token ${st.load.id === l.id ? 'on' : ''}" data-load="${l.id}" aria-pressed="${st.load.id === l.id}" style="min-width:0;flex:1 1 40%"><span>${l.name}${st.lifted[l.id] ? ' ✓' : ''}</span>${weights(l.w)}</button>`).join('')}</div>
             <p style="margin:10px 0 0;font-size:14px;color:var(--ink-soft)">도토리 힘: ${weights(STRENGTH)} 까지</p><p class="score">올린 짐 <b>${st.hits}</b>번</p>`;
         } else {
           c.innerHTML = `<p class="lab">준비 중</p><p style="margin:0;color:var(--ink-soft)">먼저 어느 도르래가 힘이 덜 들지 예상해 봐요.</p>`;
-          side.innerHTML = `<p class="lab">아기곰 바구니 (추 4개)</p>${resultTable()}`;
+          side.innerHTML = `<p class="lab">아기 코끼리 바구니 (추 4개)</p>${resultTable()}`;
         }
       }
       function setPhase(p) { st.phase = p; HH.setSteps(root, p); renderControls(); drawRig(); drawScale(); }
@@ -284,14 +284,14 @@
         ui.show(`<div class="ov-card center">
           <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 100 100" aria-hidden="true"><use href="#bear" width="100" height="100"/></svg></div>
           <p class="eyebrow">공사장 · 도구의 힘</p><h2>도르래 엘리베이터</h2>
-          <p class="lead">아기곰이 공사장 3칸 높이로 올라가고 싶대.<br>도르래를 쓰면 힘이 덜 들까?</p>
+          <p class="lead">아기 코끼리가 공사장 3칸 높이로 올라가고 싶대.<br>도르래를 쓰면 힘이 덜 들까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
       }
       function predict() {
         setPhase('predict');
         const same = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#e3ecef"/><rect y="88" width="160" height="12" fill="#ddc9a0"/><g transform="translate(-22 14) scale(.62)">${rigInner('fixed', '#2f8f86')}</g><g transform="translate(66 14) scale(.62)">${rigInner('movable', '#d9822b')}</g><text x="80" y="58" text-anchor="middle" font-size="26" font-family="Jua, sans-serif" fill="#3b3226">=</text></svg>`;
         ui.show(`<div class="ov-card">
-          ${HH.talk('owl', '아기곰 바구니는 <b>추 4개</b> 무게야. 두 가지 도르래 중에 <b>힘이 덜 드는 건</b> 어느 쪽일까?')}
+          ${HH.talk('owl', '아기 코끼리 바구니는 <b>추 4개</b> 무게야. 두 가지 도르래 중에 <b>힘이 덜 드는 건</b> 어느 쪽일까?')}
           ${HH.talk('squirrel', '도르래는 다 똑같은 바퀴잖아. 힘도 <b>똑같을</b> 거야!')}
           <div class="picks">
             <button type="button" class="pick" data-pick="fixed" style="--c:#2f8f86">${rigArt('fixed')}<span>고정도르래</span></button>
@@ -319,7 +319,7 @@
       }
       function reset() {
         fresh(); ui.hide(); setPhase('intro');
-        say('owl', '안녕! 오늘은 <b>도르래</b>로 아기곰을 높이 올려 볼 거야.'); intro();
+        say('owl', '안녕! 오늘은 <b>도르래</b>로 아기 코끼리를 높이 올려 볼 거야.'); intro();
       }
 
       root.addEventListener('pointerdown', e => {
@@ -346,7 +346,7 @@
       });
 
       setPhase('intro');
-      say('owl', '안녕! 오늘은 <b>도르래</b>로 아기곰을 높이 올려 볼 거야.');
+      say('owl', '안녕! 오늘은 <b>도르래</b>로 아기 코끼리를 높이 올려 볼 거야.');
       intro();
     }
   });

@@ -257,7 +257,7 @@
         ui.hide();
         const lv = [2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - .5);
         if (lv.every((l, i) => noteOf(l, 'tap') === i)) lv.reverse();
-        st.levels = lv; st.sel = 0; st.mode = 'tap'; st.song = -1; st.tuned = false;
+        st.levels = lv; st.okSet = {}; st.sel = 0; st.mode = 'tap'; st.song = -1; st.tuned = false;
         setPhase('play');
         say('owl', '물병 8개가 있어. 물을 더 붓거나 덜어서 <b>도레미파솔라시도</b>를 만들어 보자! 물의 색이 아래 계이름 색과 같아지면 맞은 거야.', true);
       }
@@ -302,7 +302,7 @@
         else if (act === 'discover') discover();
         else if (act === 'play') startPlay();
         else if (act === 'sound') { st.sound = !st.sound; renderControls(); }
-        else if (act === 'more' || act === 'less') { st.levels[st.sel] += act === 'more' ? 1 : -1; st.song = -1; drawBottles(); hit(st.sel); checkTuned(); renderControls(); }
+        else if (act === 'more' || act === 'less') { st.levels[st.sel] += act === 'more' ? 1 : -1; st.song = -1; st.okSet = st.okSet || {}; if (noteOf(st.levels[st.sel], 'tap') === st.sel && !st.okSet[st.sel]) { st.okSet[st.sel] = true; HH.playTry(root); } drawBottles(); hit(st.sel); checkTuned(); renderControls(); }
         else if (act === 'song') { if (st.song < 0) { st.mode = 'tap'; st.song = 0; drawBottles(); renderControls(); say('owl', '<b>주황색 점선</b>이 생기는 물병을 차례로 눌러 봐. 작은 별 노래가 돼!'); } }
         else if (act === 'close') ui.hide();
       });

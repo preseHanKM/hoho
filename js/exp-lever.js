@@ -46,7 +46,7 @@
     <div><h3>교과 연계</h3><p>4학년 과학 「물체의 무게」(수평 잡기)와 이어지며, 고학년 과학의 지레 원리를 미리 맛봅니다. 2학년 수학 곱셈과도 연결할 수 있습니다.</p></div>`;
 
   HH.register({
-    id: 'lever',
+    id: 'lever', goal: 3,
     cards: [
       { id: 'lever-near', no: 1, text: '받침을 바위 가까이 두면 작은 힘으로 무거운 바위를 들 수 있어요.', art: art1 },
       { id: 'lever-dist', no: 2, text: '힘이 덜 드는 대신, 누르는 쪽은 더 많이 움직여야 해요.', art: art2 }
@@ -130,7 +130,7 @@
           st.lifted = true; st.busy = true; renderControls();
           animateTo(liftAngle(), 700, true, () => {
             st.busy = false; HH.stars($('#lvFx'), X0 + 36, FY - 120);
-            const was = st.missions[st.rock]; st.missions[st.rock] = true;
+            const was = st.missions[st.rock]; st.missions[st.rock] = true; HH.playTry(root);
             say('owl', `${josa(ROCKS[st.rock].name, '을', '를')} 친구 <b>${st.friends}명</b>으로 들어 올렸어!` + (st.rock === 'huge' ? ' 그런데 바위가 조금 올라가는 동안 친구들은 <b>아주 많이</b> 내려갔지?' : ''), true);
             if (st.rock === 'huge' && !HH.hasCard('lever-dist')) setTimeout(() => { if (alive()) distCard(); }, 1000);
             renderControls();

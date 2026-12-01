@@ -107,7 +107,7 @@
     <div><h3>교실에서 실제로 해 보기</h3><p>교실을 어둡게 하고 손전등과 흰 벽(또는 전지)만 있으면 됩니다. 실제 손전등은 빛이 나오는 부분에 크기가 있어서, 인형이 손전등에 가까울수록 그림자 가장자리가 흐려집니다. 화면에도 이 모습을 넣었습니다.</p></div>`;
 
   HH.register({
-    id: 'shadow',
+    id: 'shadow', goal: 5,
     cards: [
       { id: 'shadow-size', no: 1, text: '물체가 손전등에 가까울수록 그림자가 커져요.', art: art1 },
       { id: 'shadow-clear', no: 2, text: '빛이 잘 통과하는 물체일수록 그림자가 흐려요.', art: art2 }
@@ -195,7 +195,7 @@
         hit('none', !st.light);
         if (st.light) st.matsTried[st.mat] = true;
         if (done.length) {
-          HH.stars($('#shFx'), FCX, FCY);
+          HH.stars($('#shFx'), FCX, FCY); done.forEach(() => HH.playTry(root));
           const msg = { big: '우와, <b>괴물처럼 커다란</b> 그림자야!', small: '<b>꼬마</b> 그림자가 됐어!', color: '빨간 셀로판은 <b>빨간 그림자</b>가 생겼어!', faint: '투명 비닐은 빛이 지나가서 그림자가 <b>거의 안 보여</b>!', none: '빛을 끄니까 그림자도 <b>사라졌어</b>. 그림자는 빛이 있어야 생기는구나!' }[done[0]];
           say('owl', msg + ` (미션 ${Object.keys(st.missions).length}/${MISSIONS.length})`, true);
         }

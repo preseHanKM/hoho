@@ -98,7 +98,7 @@
     <div><h3>교실에서 실제로 해 보기</h3><p>달걀 띄우기는 물 한 컵에 소금을 큰 숟가락으로 조금씩 녹이며 쉽게 해 볼 수 있습니다. 필요한 소금 양은 물의 양과 달걀에 따라 다릅니다.</p></div>`;
 
   HH.register({
-    id: 'float',
+    id: 'float', goal: 3,
     cards: [
       { id: 'float-stuff', no: 1, text: '크기가 아니라 무엇으로 만들었는지에 따라 뜨고 가라앉아요.', art: art1 },
       { id: 'float-salt', no: 2, text: '소금을 많이 녹인 물에서는 가라앉던 달걀도 떠올라요.', art: art2 }
@@ -300,7 +300,7 @@
         const D = 1 + st.spoons * SALT_STEP;
         const state = D < EGG - 1e-9 ? 'bottom' : Math.abs(D - EGG) < 1e-9 ? 'middle' : 'top';
         renderControls();
-        if (state === st.eggSaid) return; st.eggSaid = state;
+        if (state === st.eggSaid) return; st.eggSaid = state; HH.playTry(root);
         if (state === 'bottom') say(st.spoons ? 'squirrel' : 'owl', st.spoons ? '달걀은 아직 바닥에 있어. 한 숟가락 더 녹여 볼까?' : '맹물에서는 달걀이 <b>퐁당</b> 가라앉았어. 이제 <b>소금</b>을 한 숟가락씩 녹여 보자.');
         else if (state === 'middle') say('owl', '어? 달걀이 물 <b>가운데</b>로 둥실 올라왔어! 한 숟가락 더 넣으면 어떻게 될까?', true);
         else { say('owl', '달걀이 <b>물 위로</b> 떠올랐어!', true); if (!HH.hasCard('float-salt')) setTimeout(() => { if (alive()) saltCard(); }, 700); }

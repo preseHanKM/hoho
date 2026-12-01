@@ -4,7 +4,7 @@
   const PY = 84, GY = 470, GRAV = 3032, TH0 = 24, DUR = 10;
   const LENS = { short: { name: '짧은 줄', L: 120, color: '#2f8f86' }, mid: { name: '보통 줄', L: 220, color: '#d9822b' }, long: { name: '긴 줄', L: 330, color: '#7c62ad' } };
   const LK = ['short', 'mid', 'long'];
-  const RIDERS = { rabbit: { name: '토끼', s: 52 }, bear: { name: '반달곰', s: 74 } };
+  const RIDERS = { rabbit: { name: '토끼', s: 52 }, bear: { name: '코끼리', s: 74 } };
   const period = L => 2 * Math.PI * Math.sqrt(L / GRAV);
 
   function swingSVG(px, L, th, rider, color) {
@@ -58,7 +58,7 @@
 
   const TEACHER = `
     <div><h3>이 실험에서 발견하는 것</h3><p>그네(진자)가 한 번 왔다 갔다 하는 시간은 줄 길이로 정해집니다. 줄이 짧을수록 빨리 왔다 갔다 하고, 타는 사람의 무게가 달라도 줄 길이가 같으면 같은 빠르기로 흔들립니다.</p></div>
-    <div><h3>수업 흐름</h3><ul><li>예상: 짧은 줄과 긴 줄 중 어느 그네가 더 자주 왔다 갔다 할까? 도토리는 “긴 그네가 크게 움직이니까 더 빠르다”고 말합니다.</li><li>실험: 10초 동안 왕복한 횟수를 세어 비교합니다. 화면 위 숫자가 저절로 올라갑니다.</li><li>발견: 줄 길이와 왕복 횟수를 막대그래프로 봅니다.</li><li>놀이: 토끼와 반달곰을 두 그네에 태우고 줄 길이를 골라 나란히 흔들리게 만듭니다.</li></ul></div>
+    <div><h3>수업 흐름</h3><ul><li>예상: 짧은 줄과 긴 줄 중 어느 그네가 더 자주 왔다 갔다 할까? 도토리는 “긴 그네가 크게 움직이니까 더 빠르다”고 말합니다.</li><li>실험: 10초 동안 왕복한 횟수를 세어 비교합니다. 화면 위 숫자가 저절로 올라갑니다.</li><li>발견: 줄 길이와 왕복 횟수를 막대그래프로 봅니다.</li><li>놀이: 토끼와 코끼리를 두 그네에 태우고 줄 길이를 골라 나란히 흔들리게 만듭니다.</li></ul></div>
     <div><h3>함께 던지기 좋은 질문</h3><ul><li>엄마와 내가 같은 그네를 타면 누가 더 빨리 흔들릴까?</li><li>괘종시계의 추는 왜 길까?</li><li>실에 지우개를 매달아 흔들어 볼까?</li></ul></div>
     <div><h3>교과 연계</h3><p>1~2학년 통합교과 놀이 활동, 2학년 수학 「시각과 시간」(초 세기)과 「표와 그래프」. 고학년 과학의 진자 개념 맛보기입니다.</p></div>
     <div><h3>참고</h3><p>그네를 아주 크게 흔들 때나 사람이 앉았다 일어설 때는 조금 달라질 수 있습니다. 화면은 작게 흔드는 경우를 나타냈습니다.</p></div>`;
@@ -121,7 +121,7 @@
           const [a, b] = st.play;
           if (counts[0] === counts[1] && a.len === b.len) {
             HH.stars($('#swFx'), 500, 200);
-            say('owl', `두 그네가 <b>나란히</b> ${counts[0]}번씩 흔들렸어!` + (a.rider !== b.rider ? ' 토끼와 반달곰은 무게가 다른데도 말이야!' : ''), true);
+            say('owl', `두 그네가 <b>나란히</b> ${counts[0]}번씩 흔들렸어!` + (a.rider !== b.rider ? ' 토끼와 코끼리는 무게가 다른데도 말이야!' : ''), true);
             if (a.rider !== b.rider && !HH.hasCard('swing-weight')) setTimeout(() => { if (alive()) weightCard(); }, 900);
           } else say('squirrel', `왼쪽은 ${counts[0]}번, 오른쪽은 ${counts[1]}번이야. 두 그네가 나란히 흔들리려면 무엇을 똑같이 해야 할까?`);
         }
@@ -150,7 +150,7 @@
           const col = (i, label) => `<div><p class="lab">${label}</p><div class="angles" style="grid-template-columns:1fr 1fr">${Object.keys(RIDERS).map(r => `<button type="button" class="ang ${st.play[i].rider === r ? 'on' : ''}" data-side="${i}" data-rider="${r}" style="--c:#7c62ad" ${st.running ? 'disabled' : ''}><svg viewBox="0 0 100 100" style="max-width:40px" aria-hidden="true"><use href="#${r}" width="100" height="100"/></svg><span style="font-size:13px">${RIDERS[r].name}</span></button>`).join('')}</div>
             <div class="angles" style="margin-top:6px">${LK.map(k => `<button type="button" class="ang ${st.play[i].len === k ? 'on' : ''}" data-side="${i}" data-plen="${k}" style="--c:${LENS[k].color};padding:6px 2px" ${st.running ? 'disabled' : ''}><span style="font-size:13px">${LENS[k].name}</span></button>`).join('')}</div></div>`;
           c.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${col(0, '왼쪽 그네')}${col(1, '오른쪽 그네')}</div><div class="row"><span></span><button type="button" class="throw" id="runBtn" ${st.running ? 'disabled' : ''}>같이 밀어 주기!</button></div>`;
-          side.innerHTML = `<p class="lab">짝꿍 그네 미션</p><p style="margin:0;font-size:15px">두 그네가 10초 동안 <b style="font-family:var(--display);font-weight:400">나란히</b> 흔들리게 만들어 봐. 토끼와 반달곰을 따로 태워 보면 신기한 걸 발견할 수 있어!</p>`;
+          side.innerHTML = `<p class="lab">짝꿍 그네 미션</p><p style="margin:0;font-size:15px">두 그네가 10초 동안 <b style="font-family:var(--display);font-weight:400">나란히</b> 흔들리게 만들어 봐. 토끼와 코끼리를 따로 태워 보면 신기한 걸 발견할 수 있어!</p>`;
         } else {
           c.innerHTML = `<p class="lab">준비 중</p><p style="margin:0;color:var(--ink-soft)">먼저 어느 그네가 더 자주 왔다 갔다 할지 예상해 봐요.</p>`;
           side.innerHTML = `<p class="lab">몇 번 왔다 갔다 했을까?</p>${chart()}`;
@@ -180,7 +180,7 @@
       }
       function weightCard() {
         HH.addCard('swing-weight');
-        ui.show(`<div class="ov-card">${HH.talk('owl', '반달곰이 토끼보다 훨씬 무거운데도, 줄 길이가 같으니 <b>똑같이</b> 흔들렸어. 그네가 흔들리는 빠르기는 타는 사람의 무게가 아니라 <b>줄 길이</b>로 정해진단다.')}
+        ui.show(`<div class="ov-card">${HH.talk('owl', '코끼리가 토끼보다 훨씬 무거운데도, 줄 길이가 같으니 <b>똑같이</b> 흔들렸어. 그네가 흔들리는 빠르기는 타는 사람의 무게가 아니라 <b>줄 길이</b>로 정해진단다.')}
           ${HH.dcard(2, art2(), '타는 친구가 무거워도 줄 길이가 같으면 똑같이 흔들려요.', '그래서 엄마와 내가 같은 그네를 타도 흔들리는 빠르기는 같아요.')}
           <button type="button" class="btn primary" data-act="close">계속 놀기</button></div>`);
       }

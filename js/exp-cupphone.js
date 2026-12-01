@@ -5,7 +5,7 @@
   const TESTS = { taut: { name: '팽팽하게', color: '#2f8f86' }, slack: { name: '느슨하게', color: '#d9822b' }, pinch: { name: '가운데를 잡기', color: '#7c62ad' } };
   const TK = ['taut', 'slack', 'pinch'];
   const MATS = { yarn: { name: '털실', m: .45, col: '#d4574a', w: 3.2 }, cotton: { name: '면실', m: .75, col: '#efe6d2', w: 1.6 }, fishing: { name: '낚싯줄', m: .9, col: '#9fd3ef', w: 1.1 }, wire: { name: '철사', m: 1, col: '#9aa1a7', w: 1.4 } };
-  const FRIENDS = { near: { name: '토끼', who: 'rabbit', x: 450, f: 1 }, mid: { name: '너구리', who: 'raccoon', x: 650, f: .8 }, far: { name: '반달곰', who: 'bear', x: 830, f: .62 } };
+  const FRIENDS = { near: { name: '토끼', who: 'rabbit', x: 450, f: 1 }, mid: { name: '고양이', who: 'raccoon', x: 650, f: .8 }, far: { name: '코끼리', who: 'bear', x: 830, f: .62 } };
   const bars = (m, f) => Math.round(3 * m * f);
 
   function cup(x, y, dir) {
@@ -185,7 +185,7 @@
       }
       function matCard() {
         HH.addCard('phone-mat');
-        ui.show(`<div class="ov-card">${HH.talk('owl', '보들보들한 털실은 떨림을 <b>삼켜</b> 버려서 가까운 친구에게도 잘 안 들렸어. 단단한 <b>낚싯줄과 철사</b>는 떨림을 멀리 있는 반달곰에게까지 전해 줬지.')}
+        ui.show(`<div class="ov-card">${HH.talk('owl', '보들보들한 털실은 떨림을 <b>삼켜</b> 버려서 가까운 친구에게도 잘 안 들렸어. 단단한 <b>낚싯줄과 철사</b>는 떨림을 멀리 있는 코끼리에게까지 전해 줬지.')}
           ${HH.dcard(2, art2(), '단단하고 팽팽한 줄일수록 떨림이 멀리까지 잘 전해져요.', '털실 → 면실 → 낚싯줄 → 철사 순서로 잘 전해졌어요.')}
           <button type="button" class="btn primary" data-act="close">계속 전화하기</button></div>`);
       }
@@ -203,7 +203,7 @@
         const act = b.dataset.act;
         if (act === 'start') predict();
         else if (act === 'discover') discover();
-        else if (act === 'play') { ui.hide(); setPhase('play'); say('owl', '이번엔 줄의 재료를 바꿔 볼 거야. <b>털실, 면실, 낚싯줄, 철사</b> 중 무엇으로 아주 멀리 있는 반달곰에게까지 말을 전할 수 있을까?', true); }
+        else if (act === 'play') { ui.hide(); setPhase('play'); say('owl', '이번엔 줄의 재료를 바꿔 볼 거야. <b>털실, 면실, 낚싯줄, 철사</b> 중 무엇으로 아주 멀리 있는 코끼리에게까지 말을 전할 수 있을까?', true); }
         else if (act === 'close') ui.hide();
       });
 
