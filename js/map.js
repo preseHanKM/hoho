@@ -17,6 +17,78 @@
       <svg viewBox="0 0 1938 811" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${lights}</svg></div>`;
   }
 
+  /* all 17 lights on: the fanfare burst (3D, fanfare.json via three.js) and then the gold medal.
+     If three.js can't load (offline), simple paper confetti plays instead; the medal shows either way. */
+  let celebrating = false;
+  function celebrate() {
+    if (celebrating) return; celebrating = true;
+    const ov = document.createElement('div'); ov.className = 'celebrate'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<canvas class="cel-3d" aria-hidden="true"></canvas><div class="cel-confetti" aria-hidden="true"></div>
+      <div class="cel-card"><img class="cel-medal" src="img/medal.webp" alt="호호박사 과학관 금메달">
+        <p class="eyebrow">17가지 과학 미션 모두 완료</p><h2>호호박사 과학관 금메달!</h2>
+        <p class="lead">과학관의 불이 모두 켜졌어요.<br>너는 정말 훌륭한 과학자야!</p>
+        <button type="button" class="btn primary" data-celclose>고마워요!</button></div>`;
+    document.body.appendChild(ov);
+    let alive = true, raf = 0, renderer = null;
+    const close = () => { alive = false; cancelAnimationFrame(raf); if (renderer) renderer.dispose(); ov.remove(); celebrating = false; };
+    ov.addEventListener('click', e => { if (e.target.closest('[data-celclose]')) close(); });
+    window.addEventListener('hashchange', close, { once: true });
+    ov.querySelector('[data-celclose]').focus({ preventScroll: true });
+    const confetti = () => {
+      const box = ov.querySelector('.cel-confetti'), cols = ['#f2c230', '#d4574a', '#4f9fd8', '#5aa64a', '#ec8a1c', '#8657cc'];
+      for (let i = 0; i < 90; i++) { const p = document.createElement('i'); p.style.left = (Math.random() * 100) + '%'; p.style.background = cols[i % cols.length]; p.style.animationDelay = (Math.random() * 1.2) + 's'; p.style.animationDuration = (2.4 + Math.random() * 1.6) + 's'; p.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(p); }
+    };
+    (async () => {
+      try {
+        const THREE = await import('three');
+        const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+        if (!alive) return;
+        const cv = ov.querySelector('.cel-3d');
+        renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        const size = () => { renderer.setSize(window.innerWidth, window.innerHeight, false); cam.aspect = window.innerWidth / window.innerHeight; cam.updateProjectionMatrix(); };
+        const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .01, 1000);
+        scene.add(new THREE.AmbientLight(0xffffff, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 4, 5); scene.add(sun);
+        size(); window.addEventListener('resize', size, { once: false });
+        const gltf = await new GLTFLoader().loadAsync('img/fanfare.json');   // glTF with its data embedded (made from fanfare.glb)
+        if (!alive) return;
+        // measure one burst at its widest moment
+        const clip = gltf.animations[0];
+        let dur = 4;
+        const probe = new THREE.AnimationMixer(gltf.scene);
+        if (clip) { const a = probe.clipAction(clip); a.setLoop(THREE.LoopOnce, 1); a.play(); dur = clip.duration; probe.setTime(dur * .45); }
+        const bb = new THREE.Box3().setFromObject(gltf.scene), c = bb.getCenter(new THREE.Vector3()), S = Math.max(bb.getSize(new THREE.Vector3()).x, bb.getSize(new THREE.Vector3()).y) || 1;
+        probe.stopAllAction();
+        // three big bursts across the top of the screen, one after another; their sparks and confetti rain down the screen
+        // (the burst file already holds several fireworks; one copy is drawn screen-filling, then a mirrored copy goes off again)
+        const BURSTS = [{ x: 0, y: .1, s: 1, at: 0 }, { x: 0, y: .14, s: -1, at: 1.3 }];
+        const runs = BURSTS.map((b, i) => {
+          const obj = i ? gltf.scene.clone(true) : gltf.scene;
+          obj.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.side = THREE.DoubleSide; }); });   // stays visible when mirrored
+          const g = new THREE.Group(); g.add(obj); g.scale.set(b.s, 1, 1); g.position.set(-c.x * b.s + b.x * S, -c.y + b.y * S, -c.z); scene.add(g);
+          const mx = new THREE.AnimationMixer(obj);
+          if (clip) { const a = mx.clipAction(clip); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); mx.setTime(0); }
+          g.visible = false; return { g, mx, at: b.at };
+        });
+        // camera: the screen is about one burst tall, so each burst is drawn large and spills past the edges
+        const viewH = S * .62 / Math.min(1, window.innerWidth / window.innerHeight / 1.2);
+        cam.position.set(0, 0, viewH / 2 / Math.tan(cam.fov * Math.PI / 360)); cam.lookAt(0, 0, 0);
+        const end = dur + BURSTS[BURSTS.length - 1].at;
+        const t0 = performance.now();
+        setTimeout(() => { if (alive) confetti(); }, 700);   // paper confetti also rains from the top
+        (function frame(n) {
+          if (!alive) return;
+          const t = (n - t0) / 1000;
+          runs.forEach(r => { const lt = t - r.at; r.g.visible = lt >= 0; if (lt >= 0 && clip) r.mx.setTime(Math.min(lt, dur)); });
+          renderer.render(scene, cam);
+          if (t > end) cv.style.opacity = Math.max(0, 1 - (t - end) / .8);
+          if (t < end + .9) raf = requestAnimationFrame(frame);
+        })(t0);
+      } catch (e) { if (alive) confetti(); }
+    })();
+  }
+  HH.celebrate = celebrate;
+
   HH.view('map', {
     mount(root) {
       const done = HH.doneCount();
@@ -42,7 +114,10 @@
       const msg = done === 0 ? '어서 와! 실험을 마칠 때마다 과학관 고리에 <b>불이 하나씩</b> 켜진단다. 아래에서 하고 싶은 실험을 골라 봐!'
         : done < TOTAL_EXPS ? `과학관에 불이 <b>${done}개</b> 켜졌어! 아직 켜지지 않은 실험도 해 볼까?`
         : '과학관의 불이 모두 켜졌어! 너는 정말 훌륭한 과학자야!';
-      root.querySelector('#homeSay').innerHTML = `<span class="who">호호박사</span>${msg}`;
+      root.querySelector('#homeSay').innerHTML = `<span class="who">호호박사</span>${msg}${done >= TOTAL_EXPS ? ' <button type="button" class="btn small" data-replay style="margin-left:6px">🏅 축하 다시 보기</button>' : ''}`;
+      root.addEventListener('click', e => { if (e.target.closest('[data-replay]')) celebrate(); });
+      // the first time every light is on, celebrate once (remembered on this device)
+      if (done >= TOTAL_EXPS) { let seen = false; try { seen = localStorage.getItem('hh-celebrated') === '1'; localStorage.setItem('hh-celebrated', '1'); } catch (e) { } if (!seen) setTimeout(celebrate, 600); }
     }
   });
 

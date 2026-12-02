@@ -1,7 +1,8 @@
 /* 물놀이장 · 찰흙 배 만들기 */
 (function () {
   const { el, rng } = HH;
-  const TX0 = 260, TX1 = 760, TOP = 180, S = 250, FLOOR = 448, CX = 510;
+  /* the stage is the pool-side picture (clay-scene.webp, 1004×768); tank water spans x 345–872, surface y 362, floor y 550 */
+  const TX0 = 341, TX1 = 876, TOP = 236, S = 362, FLOOR = 550, CX = 608;
   const CLAY = 240, T = 11, BOAT_W = 6, K = 300;      // clay length budget, wall thickness, boat weight in marbles, water scale
   const SHAPES = {
     ball: { name: '공 모양', float: false, vt: 160 },
@@ -15,7 +16,7 @@
   const BEST = Math.max(...[40, 60, 80, 100, 120, 140, 160, 180, 200].map(safeMax));
 
   /* clay drawing: reference point is the bottom centre */
-  const CLAY_FILL = 'url(#clayG)';
+  const CLAY_FILL = '#cf8d4b';
   /* cross-section of a boat: flat bottom W, walls of height H flaring outward */
   function hull(W, H) {
     const w = W / 2, f = H * .22, r = 8, t = T;
@@ -56,45 +57,24 @@
       ${items.filter(i => i.front).map(i => `<g transform="translate(${i.x} ${i.y}) scale(${i.s})">${shapeSVG(i.k)}${i.m ? marbleSlots(120, i.m).map(([x, y], j) => marble(x, y, j)).join('') : ''}</g>`).join('')}
       <path d="M19 40 H141" stroke="#fff" opacity=".8"/><rect x="18" y="20" width="124" height="72" fill="none" stroke="#6f97a8" stroke-width="1.2"/></svg>`;
   }
-  const art1 = () => miniScene([{ k: 'ball', x: 46, y: 86, s: .42 }, { k: 'boat', x: 108, y: 43, s: .42, front: true }]);
+  /* pictures from the clay image set */
+  const pic = (name, vb, cls) => `<svg ${cls ? `class="${cls}"` : ''} viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="img/${name}.webp" width="600" height="452"/></svg>`;
+  const CARD = { ball: 'clay-ball', plate: 'clay-plate', boat: 'clay-boat' };
+  const shapePic = (k, cls) => pic(CARD[k], '40 70 520 320', cls);
+  const art1 = () => `<svg viewBox="0 0 160 96" aria-hidden="true"><svg width="80" height="96" viewBox="40 60 300 360" preserveAspectRatio="xMidYMid slice"><image href="img/clay-pick-sink.webp" width="600" height="452"/></svg><svg x="80" width="80" height="96" viewBox="140 40 320 384" preserveAspectRatio="xMidYMid slice"><image href="img/clay-pick-boat.webp" width="600" height="452"/></svg><line x1="80" y1="0" x2="80" y2="96" stroke="#fff" stroke-width="1.5"/></svg>`;
   const art2 = () => miniScene([{ k: 'boat', x: 80, y: 52, s: .62, front: true, m: 12 }]);
 
-  const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="찰흙으로 여러 모양을 만들어 수조에 띄워 보는 장면">
+  const STAGE = `<svg class="stage" viewBox="0 208 1004 560" role="img" aria-label="수영장 옆 탁자 위 수조에 찰흙으로 만든 여러 모양을 넣어 보는 장면">
     <defs>
-      <clipPath id="cbBelow"><rect x="${TX0 + 4}" y="${S}" width="${TX1 - TX0 - 8}" height="${466 - S}"/></clipPath>
+      <clipPath id="cbBelow"><rect x="${TX0 + 4}" y="${S}" width="${TX1 - TX0 - 8}" height="${FLOOR + 6 - S}"/></clipPath>
+      <filter id="cbWet" x="-10%" y="-10%" width="120%" height="120%"><feFlood flood-color="#3fa2d8" flood-opacity=".42"/><feComposite in2="SourceAlpha" operator="in"/></filter>
     </defs>
-    <rect width="1000" height="560" fill="url(#skyE)"/>
-    <circle cx="880" cy="70" r="80" fill="url(#sunGlow)"/>
-    <g fill="#ffffff" stroke="#c8dae6" stroke-width=".8"><path d="M420 84 c0 -14 18 -20 28 -12 c6 -14 30 -14 36 2 c14 -4 24 8 18 18 c-2 4 -6 6 -12 6 h-62 c-10 0 -14 -8 -8 -14 Z" opacity=".9"/></g>
-    <path d="M0 270 C140 240 260 256 380 260 C520 264 640 232 780 240 C880 246 950 232 1000 236 L1000 320 L0 320 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-    <g id="cbTrees"></g>
-    <rect y="306" width="1000" height="40" fill="#79b9dc"/><path d="M0 306 H1000" stroke="#e9f2f4" stroke-width="5"/>
-    <rect y="344" width="1000" height="216" fill="#d9e4e6"/>
-    <g id="cbTiles"></g>
-    <!-- work bench with clay and marbles -->
-    <rect x="30" y="400" width="200" height="12" rx="2" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".9"/>
-    <rect x="44" y="412" width="10" height="120" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".8"/><rect x="206" y="412" width="10" height="120" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".8"/>
-    <path d="M60 400 C58 386 72 378 88 380 C104 378 116 388 112 400 Z" fill="url(#clayG)" stroke="#5a4a3c" stroke-width=".8"/>
-    <rect x="120" y="390" width="56" height="9" rx="4.5" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".7"/>
-    <path d="M186 400 V364 Q186 356 194 356 H212 Q220 356 220 364 V400 Z" fill="#eef6f8" fill-opacity=".7" stroke="#8fb3c2" stroke-width=".9"/>
-    <g id="jar"></g>
-    <rect x="182" y="350" width="42" height="8" rx="2" fill="#c9d6dc" stroke="#7d909a" stroke-width=".7"/>
-    <!-- table and tank -->
-    <rect x="${TX0 - 20}" y="470" width="${TX1 - TX0 + 40}" height="14" rx="2" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".9"/>
-    <rect x="${TX0}" y="484" width="12" height="62" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".8"/><rect x="${TX1 - 12}" y="484" width="12" height="62" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".8"/>
-    <rect x="${TX0}" y="${TOP}" width="${TX1 - TX0}" height="${470 - TOP}" fill="#eef6f8" fill-opacity=".93" stroke="#8fb3c2" stroke-width="1"/>
-    <rect x="${TX0 + 4}" y="${FLOOR}" width="${TX1 - TX0 - 8}" height="${466 - FLOOR}" fill="#d8c8a0"/>
-    <g id="cbPebbles"></g>
+    <image href="img/clay-scene.webp" x="0" y="208" width="1004" height="560" preserveAspectRatio="xMidYMax slice"/>
     <g id="behind"></g>
-    <rect x="${TX0 + 4}" y="${S}" width="${TX1 - TX0 - 8}" height="${466 - S}" fill="url(#waterG)"/>
     <g id="front"></g>
     <g id="tint" clip-path="url(#cbBelow)"></g>
     <g id="cbUnder"></g>
-    <path d="M${TX0 + 4} ${S} C360 ${S - 2} 420 ${S + 2} 520 ${S} S680 ${S - 2} ${TX1 - 4} ${S}" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>
     <g id="cbRipples"></g>
-    <rect x="${TX0}" y="${TOP}" width="${TX1 - TX0}" height="${470 - TOP}" fill="none" stroke="#6f97a8" stroke-width="1.4"/>
-    <path d="M${TX0} ${TOP} h10 v10 M${TX1} ${TOP} h-10 M${TX1} ${TOP} v10 M${TX0} 470 h10 M${TX0} 470 v-10 M${TX1} 470 h-10 M${TX1} 470 v-10" stroke="#4f6f7c" stroke-width="4" fill="none"/>
-    <g fill="#ffffff" opacity=".26"><path d="M296 200 L316 200 L278 440 L258 440 Z"/><path d="M700 210 L712 210 L680 400 L668 400 Z"/></g>
     <g id="cbFx"></g>
   </svg>`;
 
@@ -111,7 +91,7 @@
       { id: 'clay-shape', no: 1, text: '가라앉는 찰흙도 속이 빈 배 모양으로 만들면 떠요.', art: art1 },
       { id: 'clay-best', no: 2, text: '같은 찰흙이라도 바닥 넓이와 벽 높이를 알맞게 만들면 짐을 가장 많이 실어요.', art: art2 }
     ],
-    thumb() { return art1().replace('<svg', '<svg class="xart"'); },
+    thumb() { return `<svg class="xart" viewBox="80 200 860 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="img/clay-intro.webp" width="1004" height="768"/></svg>`; },
     unmount() { this._alive = false; },
     mount(root) {
       const self = this; self._alive = true;
@@ -124,16 +104,6 @@
       function fresh() { Object.assign(st, { phase: 'intro', pred: null, shape: 'ball', results: {}, busy: false, W: 120, m: 0, best: {}, record: 0, sinking: false, sunk: false }); }
       fresh();
 
-      (function () {
-        const R = rng(53);
-        const t = $('#cbTrees'); [40, 120, 300, 620, 700, 880, 960].forEach(x => HH.tree(t, x, 304, .75 + R() * .4));
-        const tl = $('#cbTiles');
-        for (let y = 344; y < 560; y += 24) el('path', { d: `M0 ${y} H1000`, stroke: '#c3d2d5', 'stroke-width': .8 }, tl);
-        for (let x = 0; x < 1000; x += 40) el('path', { d: `M${x} 344 V560`, stroke: '#c3d2d5', 'stroke-width': .8 }, tl);
-        const pb = $('#cbPebbles');
-        for (let i = 0; i < 60; i++) el('ellipse', { cx: (TX0 + 8 + R() * (TX1 - TX0 - 16)).toFixed(1), cy: (FLOOR + 3 + R() * 14).toFixed(1), rx: (1.5 + R() * 3).toFixed(1), ry: (1 + R() * 2).toFixed(1), fill: R() < .5 ? '#bfae86' : '#a99b78', stroke: '#8a7d5e', 'stroke-width': .4 }, pb);
-        let j = ''; for (let i = 0; i < 9; i++) j += marble(194 + (i % 3) * 9, 394 - Math.floor(i / 3) * 9, i); $('#jar').innerHTML = j;
-      })();
 
       /* ---------- the one body in the tank ---------- */
       let body = null, looping = false, ripples = [], drops = [], bubbles = [], dropping = [];
@@ -143,12 +113,13 @@
         const b = body; $('#behind').innerHTML = ''; $('#front').innerHTML = ''; $('#tint').innerHTML = '';
         if (!b) return;
         const tr = `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.rot.toFixed(1)})`;
-        if (b.k !== 'boat') { $('#behind').innerHTML = `<g transform="${tr}">${shapeSVG(b.k)}</g>`; return; }
+        /* the picture's water is behind everything, so whatever is below the surface gets a blue wash (#cbWet, clipped below S) */
+        if (b.k !== 'boat') { $('#behind').innerHTML = `<g transform="${tr}">${shapeSVG(b.k)}</g>`; $('#tint').innerHTML = `<g transform="${tr}" filter="url(#cbWet)">${shapeSVG(b.k)}</g>`; return; }
         const W = b.W, Hh = b.H;
         let marbles = marbleSlots(W, b.m).map(([x, y], i) => marble(x, y, i)).join('');
         dropping.forEach(d => { marbles += marble(d.x, d.y, d.i); });
         $('#front').innerHTML = `<g transform="${tr}">${boatSVG(W, Hh)}${marbles}</g>`;
-        $('#tint').innerHTML = `<g transform="${tr}" opacity=".6"><path d="${hull(W, Hh)}" fill="url(#waterG)"/>${b.flooded ? `<rect x="${-W / 2 + T}" y="${-Hh}" width="${W - 2 * T}" height="${Hh - T}" fill="url(#waterG)"/>` : ''}</g>`;
+        $('#tint').innerHTML = `<g transform="${tr}"><path d="${hull(W, Hh)}" filter="url(#cbWet)" fill="#000"/>${b.flooded ? `<rect x="${-W / 2 + T}" y="${-Hh}" width="${W - 2 * T}" height="${Hh - T}" fill="#59b4e2" opacity=".55"/>` : ''}</g>`;
       }
       function splash(x) {
         const fx = $('#cbFx'), R = Math.random;
@@ -192,7 +163,7 @@
           if (step(dt)) requestAnimationFrame(f); else looping = false;
         })(performance.now());
       }
-      function newBody(k, opts) { body = Object.assign({ k, x: CX, y: 130, vy: 0, t: 0, mode: 'air', rot: 0, W: 120, H: 60, m: 0 }, opts || {}); dropping = []; kick(); }
+      function newBody(k, opts) { body = Object.assign({ k, x: CX, y: 215, vy: 0, t: 0, mode: 'air', rot: 0, W: 120, H: 60, m: 0 }, opts || {}); dropping = []; kick(); }
 
       /* ---------- test ---------- */
       function settled() {
@@ -217,7 +188,7 @@
       function resultTable() {
         return `<table class="mtable"><thead><tr><th>모양</th><th>무게</th><th>결과</th></tr></thead><tbody>${SKEYS.map(k => {
           const r = st.results[k];
-          return `<tr><td><svg viewBox="-70 -66 140 72" style="width:64px;height:34px;display:block" aria-hidden="true">${shapeSVG(k)}</svg><span style="font-size:13px">${SHAPES[k].name}</span></td><td><span class="wts"><svg viewBox="0 0 20 20"><use href="#weight"/></svg><svg viewBox="0 0 20 20"><use href="#weight"/></svg><svg viewBox="0 0 20 20"><use href="#weight"/></svg></span></td><td>${r ? `<span class="seatno" style="font-size:18px">${r === 'float' ? '둥둥' : '퐁당'}</span>` : '<span class="wait">?</span>'}</td></tr>`;
+          return `<tr><td>${shapePic(k, 'rigmini')}<span style="font-size:13px">${SHAPES[k].name}</span></td><td><span class="wts"><svg viewBox="0 0 20 20"><use href="#weight"/></svg><svg viewBox="0 0 20 20"><use href="#weight"/></svg><svg viewBox="0 0 20 20"><use href="#weight"/></svg></span></td><td>${r ? `<span class="seatno" style="font-size:18px">${r === 'float' ? '둥둥' : '퐁당'}</span>` : '<span class="wait">?</span>'}</td></tr>`;
         }).join('')}</tbody></table>`;
       }
       function chartSVG() {
@@ -237,7 +208,7 @@
       function renderControls() {
         const c = $('#controls'), side = $('#side');
         if (st.phase === 'test' || st.phase === 'discover') {
-          c.innerHTML = `<p class="lab">찰흙으로 어떤 모양을 만들까?</p><div class="angles">${SKEYS.map(k => `<button type="button" class="ang ${st.shape === k ? 'on' : ''}" data-shape="${k}" style="--c:#8f7a66" ${st.busy ? 'disabled' : ''} aria-pressed="${st.shape === k}"><svg viewBox="-70 -70 140 76" aria-hidden="true">${shapeSVG(k)}</svg><span>${SHAPES[k].name}</span>${st.results[k] ? '<i class="done" aria-label="해 봤어요">✓</i>' : ''}</button>`).join('')}</div>
+          c.innerHTML = `<p class="lab">찰흙으로 어떤 모양을 만들까?</p><div class="angles">${SKEYS.map(k => `<button type="button" class="ang ${st.shape === k ? 'on' : ''}" data-shape="${k}" style="--c:#c27a35" ${st.busy ? 'disabled' : ''} aria-pressed="${st.shape === k}">${shapePic(k)}<span>${SHAPES[k].name}</span>${st.results[k] ? '<i class="done" aria-label="해 봤어요">✓</i>' : ''}</button>`).join('')}</div>
             <div class="row"><span class="lock"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#weight"/></svg>찰흙 양은 모두 똑같이</span><button type="button" class="throw" id="dropBtn" ${st.busy ? 'disabled' : ''}>물에 넣기</button></div>`;
           side.innerHTML = `<p class="lab">어떻게 됐을까?</p>${resultTable()}${SKEYS.every(k => st.results[k]) ? '<button type="button" class="btn primary wide glow" data-act="discover">발견하기</button>' : ''}`;
         } else if (st.phase === 'play') {
@@ -256,7 +227,7 @@
 
       function intro() {
         ui.show(`<div class="ov-card center">
-          <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="-70 -70 140 76" aria-hidden="true">${ballSVG()}</svg><svg class="sq" viewBox="-70 -70 140 76" aria-hidden="true">${boatSVG(120, 60)}</svg></div>
+          <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="80 200 860 500" style="height:120px;border-radius:12px" aria-hidden="true"><image href="img/clay-intro.webp" width="1004" height="768"/></svg></div>
           <p class="eyebrow">물놀이장 · 뜨고 가라앉기</p><h2>찰흙 배 만들기</h2>
           <p class="lead">찰흙은 물에 넣으면 가라앉아.<br>모양을 바꾸면 물에 띄울 수 있을까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
@@ -267,9 +238,9 @@
           ${HH.talk('owl', '찰흙 공은 물에 넣으면 <b>퐁당</b> 가라앉아. 똑같은 찰흙으로 <b>모양만 바꾸면</b> 어떻게 될까?')}
           ${HH.talk('squirrel', '찰흙은 무거우니까 어떤 모양이든 가라앉을 거야!')}
           <div class="picks">
-            <button type="button" class="pick" data-pick="sinkAll">${miniScene([{ k: 'ball', x: 46, y: 86, s: .4 }, { k: 'boat', x: 108, y: 86, s: .4, front: true }])}<span>모양을 바꿔도 퐁당</span></button>
-            <button type="button" class="pick" data-pick="flat">${miniScene([{ k: 'plate', x: 80, y: 44, s: .6, front: true }])}<span>납작하게 펴면 둥둥</span></button>
-            <button type="button" class="pick" data-pick="boat">${miniScene([{ k: 'boat', x: 80, y: 46, s: .5, front: true }])}<span>배 모양이면 둥둥</span></button>
+            <button type="button" class="pick" data-pick="sinkAll">${pic('clay-pick-sink', '40 60 520 360')}<span>모양을 바꿔도 퐁당</span></button>
+            <button type="button" class="pick" data-pick="flat">${pic('clay-pick-flat', '40 60 520 360')}<span>납작하게 펴면 둥둥</span></button>
+            <button type="button" class="pick" data-pick="boat">${pic('clay-pick-boat', '40 60 520 360')}<span>배 모양이면 둥둥</span></button>
           </div></div>`);
       }
       function discover() {

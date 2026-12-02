@@ -6,6 +6,8 @@
   const SPOTS = { near: { name: '바위 가까이', a: 2 }, mid: { name: '가운데', a: 4 }, far: { name: '내 쪽 가까이', a: 6 } };
   const SK = ['near', 'mid', 'far'];
   const need = (w, a) => w * a / (LEN - a);
+  /* friends who can climb on in the play stage: a rabbit weighs 1, the big elephant weighs 4 */
+  const RIDERS = { rabbit: { name: '토끼', w: 1, s: 46, sym: 'rabbit' }, elephant: { name: '코끼리', w: 4, s: 78, sym: 'elephant' } };
 
   function rockSVG(r) {
     return `<path d="M${-r} 0 C${-r * 1.05} ${-r * .9} ${-r * .4} ${-r * 1.6} ${r * .2} ${-r * 1.45} C${r * .9} ${-r * 1.3} ${r * 1.1} ${-r * .5} ${r} 0 Z" fill="url(#stoneG)" stroke="#4f4d48" stroke-width=".9"/>
@@ -60,7 +62,7 @@
       const $ = s => root.querySelector(s);
       const ui = HH.ui(root), say = ui.say;
       const st = {};
-      function fresh() { Object.assign(st, { phase: 'intro', pred: null, spot: 'near', a: 2, rock: 'big', friends: 0, lifted: false, results: {}, busy: false, missions: {} }); }
+      function fresh() { Object.assign(st, { phase: 'intro', pred: null, spot: 'near', a: 2, rock: 'big', friends: 0, riders: [], lifted: false, results: {}, busy: false, missions: {} }); }
       fresh();
 
       (function () {
@@ -77,7 +79,11 @@
         s += `<rect x="${X0}" y="${FY - 8}" width="${LEN * U}" height="12" rx="3" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".9"/><path d="M${X0 + 10} ${FY - 3} H${X0 + LEN * U - 10}" stroke="#7a5230" stroke-width=".6" opacity=".6"/>`;
         for (let k = 1; k < LEN; k++) s += `<path d="M${X0 + k * U} ${FY - 8} v4" stroke="#6e4a2b" stroke-width=".8"/>`;
         s += `<g transform="translate(${X0 + 36} ${FY - 8})">${rockSVG(r)}</g>`;
-        for (let i = 0; i < Math.min(st.friends, 8); i++) { const col = i % 2, row = Math.floor(i / 2); s += `<use href="#${i % 3 === 2 ? 'rabbit' : 'squirrel'}" x="${X0 + LEN * U - 70 + col * 34}" y="${FY - 52 - row * 30}" width="46" height="46"/>`; }
+        if (st.phase === 'play') {
+          // play: up to two riders side by side at the far end, the elephant much bigger
+          let x = X0 + LEN * U - 8;
+          for (let i = st.riders.length - 1; i >= 0; i--) { const r = RIDERS[st.riders[i]]; x -= r.s * .78; s += `<use href="#${r.sym}" x="${(x - r.s * .11).toFixed(1)}" y="${FY - 8 - r.s + 4}" width="${r.s}" height="${r.s}"/>`; }
+        } else for (let i = 0; i < Math.min(st.friends, 8); i++) { const col = i % 2, row = Math.floor(i / 2); s += `<use href="#${i % 3 === 2 ? 'rabbit' : 'squirrel'}" x="${X0 + LEN * U - 70 + col * 34}" y="${FY - 52 - row * 30}" width="46" height="46"/>`; }
         s += `</g>`;
         // fulcrum position ruler under the lever
         for (let k = 0; k <= LEN; k++) s += `<text x="${X0 + k * U}" y="${GY + 20}" text-anchor="middle" font-size="12" fill="#5e4428">${k}</text>`;
@@ -102,7 +108,7 @@
 
       /* test: friends climb on one by one until the rock lifts (or there's no room) */
       function tryLift() {
-        if (st.busy) return; st.busy = true; st.friends = 0; idle(); renderControls();
+        if (st.busy) return; st.busy = true; st.friends = 0; st.riders = []; idle(); renderControls();
         const n = need(ROCKS.big.w, st.a), needN = Math.ceil(n - 1e-9);
         let i = 0;
         const step = () => {
@@ -125,17 +131,19 @@
       }
       /* play: only two friends, choose rock and fulcrum */
       function playCheck() {
-        const ok = st.friends * (LEN - st.a) >= ROCKS[st.rock].w * st.a - 1e-9 && st.friends > 0;
+        const wt = st.riders.reduce((s, k) => s + RIDERS[k].w, 0);
+        const who = st.riders.length === 2 && st.riders[0] === st.riders[1] ? `${RIDERS[st.riders[0]].name} 두 마리` : st.riders.map(k => RIDERS[k].name).join('와 ');
+        const ok = wt * (LEN - st.a) >= ROCKS[st.rock].w * st.a - 1e-9 && wt > 0;
         if (ok && !st.lifted) {
           st.lifted = true; st.busy = true; renderControls();
           animateTo(liftAngle(), 700, true, () => {
             st.busy = false; HH.stars($('#lvFx'), X0 + 36, FY - 120);
             const was = st.missions[st.rock]; st.missions[st.rock] = true; HH.playTry(root);
-            say('owl', `${josa(ROCKS[st.rock].name, '을', '를')} 친구 <b>${st.friends}명</b>으로 들어 올렸어!` + (st.rock === 'huge' ? ' 그런데 바위가 조금 올라가는 동안 친구들은 <b>아주 많이</b> 내려갔지?' : ''), true);
+            say('owl', `${josa(ROCKS[st.rock].name, '을', '를')} <b>${who}</b>(추 ${wt}개 무게)로 들어 올렸어!` + (st.riders.includes('elephant') ? ' 무거운 코끼리는 힘이 세지!' : '') + (st.rock === 'huge' ? ' 그런데 바위가 조금 올라가는 동안 친구들은 <b>아주 많이</b> 내려갔지?' : ''), true);
             if (st.rock === 'huge' && !HH.hasCard('lever-dist')) setTimeout(() => { if (alive()) distCard(); }, 1000);
             renderControls();
           });
-        } else if (!ok && st.friends > 0 && !st.lifted) say('squirrel', `으랏차! 친구 ${st.friends}명으로는 아직 안 들려. 받침을 옮겨 볼까?`);
+        } else if (!ok && st.friends > 0 && !st.lifted) say('squirrel', `으랏차! ${josa(who, '으로는', '로는')} 아직 안 들려. ${st.riders.length < 2 ? '친구를 더 태우거나 ' : ''}받침을 옮겨 볼까?${st.riders.includes('elephant') ? '' : ' 덩치 큰 <b>코끼리</b>를 태워 봐도 좋아!'}`);
       }
       const MISSIONS = [{ id: 'small', text: '작은 돌 들기' }, { id: 'big', text: '큰 바위 들기' }, { id: 'huge', text: '아주 큰 바위 들기' }];
       function renderControls() {
@@ -147,14 +155,15 @@
         } else if (st.phase === 'play') {
           c.innerHTML = `<p class="lab">어떤 바위를 들까?</p><div class="angles">${Object.keys(ROCKS).map(k => `<button type="button" class="ang ${st.rock === k ? 'on' : ''}" data-rock="${k}" style="--c:#a8700c" ${st.busy ? 'disabled' : ''}><svg viewBox="-64 -96 128 100" style="max-width:${30 + ROCKS[k].r * .5}px" aria-hidden="true">${rockSVG(ROCKS[k].r)}</svg><span style="font-size:13px">${ROCKS[k].name}</span><span style="font-size:12px;color:var(--ink-soft)">추 ${ROCKS[k].w}개</span></button>`).join('')}</div>
             <label class="lab" for="aR" style="margin-top:10px">받침 위치: ${st.a}칸</label><div class="slide"><span>바위 쪽</span><input type="range" id="aR" min="1" max="7" step="1" value="${st.a}" ${st.busy ? 'disabled' : ''}><span>내 쪽</span></div>
-            <div class="row" style="margin-top:0"><button type="button" class="btn small" data-act="off" ${st.friends === 0 || st.busy ? 'disabled' : ''}>내려오기</button><button type="button" class="throw" data-act="on" ${st.friends >= 2 || st.busy ? 'disabled' : ''}>친구 올라타기 (${st.friends}/2)</button></div>`;
+            <p class="lab" style="margin-top:10px">누가 올라탈까? (${st.friends}/2)</p><div class="angles" style="grid-template-columns:1fr 1fr">${Object.keys(RIDERS).map(k => `<button type="button" class="ang" data-act="on" data-kind="${k}" style="--c:#a8700c" ${st.friends >= 2 || st.busy ? 'disabled' : ''}><svg viewBox="0 0 100 100" style="max-width:${k === 'elephant' ? 56 : 40}px" aria-hidden="true"><use href="#${RIDERS[k].sym}" width="100" height="100"/></svg><span style="font-size:13px">${RIDERS[k].name}</span><span style="font-size:12px;color:var(--ink-soft)">추 ${RIDERS[k].w}개</span></button>`).join('')}</div>
+            <div class="row" style="margin-top:8px"><button type="button" class="btn small" data-act="off" ${st.friends === 0 || st.busy ? 'disabled' : ''}>내려오기</button></div>`;
           side.innerHTML = `<p class="lab">친구 두 명으로 들기</p><ul style="list-style:none;margin:0;padding:0;display:grid;gap:6px">${MISSIONS.map(m => `<li style="display:flex;gap:8px;align-items:center;font-size:15px"><span style="flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid ${st.missions[m.id] ? '#4f7a3f' : '#c9b48a'};background:${st.missions[m.id] ? '#4f7a3f' : '#fff'};color:#fff;display:grid;place-items:center;font-size:14px">${st.missions[m.id] ? '✓' : ''}</span>${m.text}</li>`).join('')}</ul><p style="margin:10px 0 0;font-size:13px;color:var(--ink-soft)">받침 위치를 바꿀 때마다 친구들은 내려와요.</p>`;
         } else {
           c.innerHTML = `<p class="lab">준비 중</p><p style="margin:0;color:var(--ink-soft)">먼저 받침을 어디에 두면 좋을지 예상해 봐요.</p>`;
           side.innerHTML = `<p class="lab">친구 몇 명이 필요할까?</p>${table()}`;
         }
       }
-      function setPhase(p) { st.phase = p; HH.setSteps(root, p); st.friends = 0; idle(); renderControls(); }
+      function setPhase(p) { st.phase = p; HH.setSteps(root, p); st.friends = 0; st.riders = []; idle(); renderControls(); }
       function intro() {
         ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 160 100" aria-hidden="true">${mini(2, 8).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div>
           <p class="eyebrow">공사장 · 도구의 힘</p><h2>지렛대로 바위 들기</h2><p class="lead">공사장 길을 커다란 바위가 막고 있어!<br>긴 나무판과 통나무로 바위를 들어 볼까?</p>
@@ -188,18 +197,18 @@
         if (b.id === 'resetBtn') { reset(); return; }
         if (b.id === 'tryBtn') { tryLift(); return; }
         if (st.busy) return;
-        if (b.dataset.spot) { st.spot = b.dataset.spot; st.a = SPOTS[st.spot].a; st.friends = 0; idle(); renderControls(); return; }
-        if (b.dataset.rock) { st.rock = b.dataset.rock; st.friends = 0; idle(); renderControls(); return; }
+        if (b.dataset.spot) { st.spot = b.dataset.spot; st.a = SPOTS[st.spot].a; st.friends = 0; st.riders = []; idle(); renderControls(); return; }
+        if (b.dataset.rock) { st.rock = b.dataset.rock; st.friends = 0; st.riders = []; idle(); renderControls(); return; }
         if (b.dataset.pick) { st.pred = b.dataset.pick; ui.hide(); st.spot = 'near'; st.a = 2; setPhase('test'); say('owl', '받침 자리를 고르고 <b>친구들 올라타!</b>를 눌러 봐. 바위가 들릴 때까지 친구들이 한 명씩 올라갈 거야.', true); return; }
         const act = b.dataset.act;
         if (act === 'start') predict();
         else if (act === 'discover') discover();
-        else if (act === 'play') { ui.hide(); st.a = 4; st.rock = 'big'; setPhase('play'); say('owl', '이번엔 친구가 <b>두 명</b>뿐이야. 받침을 옮겨서 세 가지 바위를 모두 들어 볼까?', true); }
-        else if (act === 'on') { st.friends++; draw(st.ang, false); renderControls(); playCheck(); }
-        else if (act === 'off') { st.friends = Math.max(0, st.friends - 1); idle(); renderControls(); }
+        else if (act === 'play') { ui.hide(); st.a = 4; st.rock = 'big'; setPhase('play'); say('owl', '이번엔 친구가 <b>두 명</b>까지만 탈 수 있어. 가벼운 <b>토끼</b>나 덩치 큰 <b>코끼리</b>를 골라 태우고, 받침도 옮겨서 세 가지 바위를 모두 들어 볼까?', true); }
+        else if (act === 'on') { if (st.friends >= 2) return; st.riders.push(b.dataset.kind || 'rabbit'); st.friends = st.riders.length; draw(st.ang, false); renderControls(); playCheck(); }
+        else if (act === 'off') { st.riders.pop(); st.friends = st.riders.length; idle(); renderControls(); }
         else if (act === 'close') ui.hide();
       });
-      root.addEventListener('input', e => { if (e.target.id === 'aR') { st.a = +e.target.value; st.friends = 0; idle(); root.querySelector('label[for=aR]').textContent = `받침 위치: ${st.a}칸`; } });
+      root.addEventListener('input', e => { if (e.target.id === 'aR') { st.a = +e.target.value; st.friends = 0; st.riders = []; idle(); root.querySelector('label[for=aR]').textContent = `받침 위치: ${st.a}칸`; } });
       root.addEventListener('change', e => { if (e.target.id === 'aR') renderControls(); });
 
       setPhase('intro'); say('owl', '안녕! 오늘은 <b>지렛대</b>로 바위를 들어 볼 거야.'); intro();

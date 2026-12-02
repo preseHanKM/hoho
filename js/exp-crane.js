@@ -13,19 +13,19 @@
   }
   function craneSVG(blocks, trolleyX, hookY, load, carried) {
     let s = '';
-    // base and mast
-    s += `<rect x="${MX - 60}" y="${GY - 16}" width="120" height="18" fill="#b9b5ad" stroke="#7d7a74" stroke-width=".9"/>`;
-    s += `<g fill="none" stroke="#c9952a" stroke-width="2.2"><path d="M${MX - 10} ${GY - 16} V${JY + 16} M${MX + 10} ${GY - 16} V${JY + 16}"/>`;
+    // base and mast (bright yellow lattice on a concrete footing, like the crane pictures)
+    s += `<rect x="${MX - 72}" y="${GY - 18}" width="144" height="22" rx="3" fill="#c9c6bf" stroke="#86837c" stroke-width="1"/><rect x="${MX - 34}" y="${GY - 28}" width="68" height="12" rx="2" fill="#d6d3cc" stroke="#86837c" stroke-width=".9"/>`;
+    s += `<g fill="none" stroke="#e8b31c" stroke-width="2.6"><path d="M${MX - 10} ${GY - 16} V${JY + 16} M${MX + 10} ${GY - 16} V${JY + 16}"/>`;
     for (let y = GY - 16; y > JY + 16; y -= 22) s += `<path d="M${MX - 10} ${y} L${MX + 10} ${y - 22}"/>`;
     s += `</g>`;
     // jib and counter-jib trusses
-    s += `<g fill="none" stroke="#c9952a" stroke-width="2"><path d="M${MX - 130} ${JY} H${MX + 440} M${MX - 130} ${JY + 14} H${MX + 430}"/>`;
+    s += `<g fill="none" stroke="#e8b31c" stroke-width="2.4"><path d="M${MX - 130} ${JY} H${MX + 440} M${MX - 130} ${JY + 14} H${MX + 430}"/>`;
     for (let x = MX - 130; x < MX + 430; x += 20) s += `<path d="M${x} ${JY + 14} L${x + 10} ${JY} L${x + 20} ${JY + 14}"/>`;
-    s += `</g><path d="M${MX - 12} ${JY} L${MX} ${JY - 60} L${MX + 12} ${JY}" fill="none" stroke="#c9952a" stroke-width="2.4"/>`;
+    s += `</g><path d="M${MX - 12} ${JY} L${MX} ${JY - 60} L${MX + 12} ${JY}" fill="none" stroke="#e8b31c" stroke-width="2.8"/><circle cx="${MX}" cy="${JY - 60}" r="4" fill="#e8b31c" stroke="#b8860b" stroke-width=".8"/>`;
     s += `<path d="M${MX} ${JY - 60} L${MX + 420} ${JY} M${MX} ${JY - 60} L${MX - 128} ${JY}" stroke="#6d6a64" stroke-width="1.1"/>`;
-    s += `<rect x="${MX + 12}" y="${JY + 16}" width="30" height="24" rx="3" fill="#e9eef0" stroke="#7a8a90" stroke-width=".9"/><rect x="${MX + 16}" y="${JY + 20}" width="22" height="10" fill="#9fc6dc"/>`;
+    s += `<rect x="${MX + 12}" y="${JY + 16}" width="32" height="28" rx="6" fill="#f6f3ec" stroke="#9a968e" stroke-width=".9"/><rect x="${MX + 17}" y="${JY + 21}" width="22" height="13" rx="3" fill="#9fc6dc" stroke="#6f8f9f" stroke-width=".6"/>`;
     // counterweights
-    for (let i = 0; i < blocks; i++) s += `<rect x="${MX - 128}" y="${JY + 16 + i * 20}" width="44" height="18" fill="#9a968e" stroke="#5f5c56" stroke-width=".8"/><path d="M${MX - 120} ${JY + 25 + i * 20} h28" stroke="#c3c0b8" stroke-width=".8"/>`;
+    for (let i = 0; i < blocks; i++) s += `<rect x="${MX - 128}" y="${JY + 16 + i * 20}" width="44" height="18" rx="3" fill="#b4b1a9" stroke="#6f6c66" stroke-width=".8"/><path d="M${MX - 120} ${JY + 25 + i * 20} h28" stroke="#c3c0b8" stroke-width=".8"/>`;
     // trolley, rope, hook and load
     s += `<rect x="${trolleyX - 14}" y="${JY + 12}" width="28" height="10" fill="#5a5f64"/><path d="M${trolleyX} ${JY + 22} V${hookY}" stroke="#4f5459" stroke-width="1.2"/>`;
     s += `<path d="M${trolleyX} ${hookY} q8 2 6 10 q-2 6 -8 2" fill="none" stroke="#4f5459" stroke-width="2.4"/>`;
@@ -34,14 +34,15 @@
   }
   function mini(d, tilt) {
     const k = .2, x = 40, tx = x + d * UNIT * k;
-    return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#e3ecef"/><rect y="88" width="160" height="12" fill="#ddc9a0"/>
-      <g transform="rotate(${tilt || 0} 52 88)"><path d="M40 88 V24 M44 88 V24" stroke="#c9952a" stroke-width="2"/><path d="M18 24 H${x + 4 * UNIT * k + 10}" stroke="#c9952a" stroke-width="4"/><rect x="18" y="26" width="10" height="10" fill="#9a968e"/>
+    return `<svg viewBox="0 0 160 100" aria-hidden="true"><image href="img/crane-bg.webp" x="-30" y="-26" width="220" height="124" preserveAspectRatio="xMidYMid slice"/>
+      <g transform="rotate(${tilt || 0} 52 88)"><rect x="30" y="85" width="24" height="5" rx="1" fill="#c9c6bf" stroke="#86837c" stroke-width=".5"/><path d="M40 86 V24 M44 86 V24" stroke="#e8b31c" stroke-width="2"/><path d="M18 24 H${x + 4 * UNIT * k + 10}" stroke="#e8b31c" stroke-width="4"/><rect x="18" y="26" width="10" height="10" fill="#9a968e"/>
       <path d="M${tx} 26 V60" stroke="#4f5459"/><rect x="${tx - 8}" y="60" width="16" height="12" fill="#c45f33" stroke="#7d2b23" stroke-width=".6"/></g></svg>`;
   }
-  const art1 = () => `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#e3ecef"/><rect y="84" width="160" height="12" fill="#ddc9a0"/>
-    <g><path d="M30 84 V24 M34 84 V24" stroke="#c9952a" stroke-width="2"/><path d="M14 24 H72" stroke="#c9952a" stroke-width="3"/><path d="M46 26 V56" stroke="#4f5459"/><rect x="38" y="56" width="16" height="12" fill="#c45f33"/></g>
-    <g transform="rotate(18 124 84)"><path d="M108 84 V24 M112 84 V24" stroke="#c9952a" stroke-width="2"/><path d="M92 24 H152" stroke="#c9952a" stroke-width="3"/><path d="M146 26 V56" stroke="#4f5459"/><rect x="138" y="56" width="16" height="12" fill="#c45f33"/></g>
-    <text x="40" y="94" text-anchor="middle" font-size="8.5" fill="#3c5f30">가까이 튼튼</text><text x="120" y="94" text-anchor="middle" font-size="8.5" fill="#9c4524">멀리 기우뚱</text></svg>`;
+  /* pictures from the crane image set (600×453) */
+  const pic = (name, vb) => `<svg viewBox="${vb || '0 20 600 413'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="img/${name}.webp" width="600" height="453"/></svg>`;
+  const art1 = () => `<svg viewBox="0 0 160 96" aria-hidden="true"><svg width="80" height="96" viewBox="150 40 340 408" preserveAspectRatio="xMidYMid slice"><image href="img/crane-pick-fine.webp" width="600" height="453"/></svg><svg x="80" width="80" height="96" viewBox="150 40 340 408" preserveAspectRatio="xMidYMid slice"><image href="img/crane-pick-tip.webp" width="600" height="453"/></svg>
+    <line x1="80" y1="0" x2="80" y2="96" stroke="#fff" stroke-width="1.5"/>
+    <text x="40" y="91" text-anchor="middle" font-size="9" font-family="Jua, sans-serif" fill="#3c5f30" stroke="#fff" stroke-width="2.5" paint-order="stroke">가까이 튼튼</text><text x="120" y="91" text-anchor="middle" font-size="9" font-family="Jua, sans-serif" fill="#9c4524" stroke="#fff" stroke-width="2.5" paint-order="stroke">멀리 기우뚱</text></svg>`;
   const art2 = () => `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#e3ecef"/><rect y="84" width="160" height="12" fill="#ddc9a0"/>
     <path d="M60 84 V24 M64 84 V24" stroke="#c9952a" stroke-width="2"/><path d="M20 24 H150" stroke="#c9952a" stroke-width="3"/>
     ${[0, 1, 2].map(i => `<rect x="20" y="${26 + i * 11}" width="22" height="10" fill="#9a968e" stroke="#5f5c56" stroke-width=".5"/>`).join('')}
@@ -49,12 +50,7 @@
     <path d="M40 16 H140" stroke="#3c5f30" stroke-width="1.2" stroke-dasharray="3 3"/><text x="90" y="12" text-anchor="middle" font-size="8.5" fill="#3c5f30">균형</text></svg>`;
 
   const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="공사장에서 타워 기중기로 짐을 들어 올리는 장면">
-    <rect width="1000" height="560" fill="url(#skyE)"/>
-    <circle cx="140" cy="70" r="80" fill="url(#sunGlow)"/>
-    <g fill="#fff" stroke="#c8dae6" stroke-width=".8"><path d="M600 60 c2 -12 18 -16 26 -8 c8 -12 28 -10 32 4 c12 0 18 12 10 18 h-62 c-8 0 -10 -10 -6 -14 Z" opacity=".85"/></g>
-    <path d="M0 330 C140 300 260 316 380 320 C520 324 640 292 780 300 C880 306 950 292 1000 296 L1000 390 L0 390 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-    <rect y="${GY - 90}" width="1000" height="${560 - GY + 90}" fill="#ddc9a0"/><g id="crSpeck"></g>
-    <g id="crBuilding"></g>
+    <image href="img/crane-bg.webp" x="0" y="0" width="1000" height="560" preserveAspectRatio="xMidYMid slice"/>
     <g id="crGround"></g>
     <g id="crCrane"></g>
     <text id="crState" x="${MX}" y="${GY + 50}" text-anchor="middle" font-size="20" font-family="Jua, sans-serif" fill="#3b3226"></text>
@@ -73,7 +69,7 @@
       { id: 'crane-far', no: 1, text: '무거운 짐을 멀리 들수록 기중기가 넘어지기 쉬워요.', art: art1 },
       { id: 'crane-counter', no: 2, text: '반대쪽에 무게추를 알맞게 달면 무거운 짐도 멀리 옮길 수 있어요.', art: art2 }
     ],
-    thumb() { return mini(2, 0).replace('<svg', '<svg class="xart"'); },
+    thumb() { return `<svg class="xart" viewBox="0 40 900 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="img/crane-intro.webp" width="900" height="679"/></svg>`; },
     unmount() { this._alive = false; },
     mount(root) {
       const self = this; self._alive = true;
@@ -85,14 +81,6 @@
       function fresh() { Object.assign(st, { phase: 'intro', pred: null, pos: 1, load: 'brick', blocks: 1, results: {}, busy: false, missions: {} }); }
       fresh();
 
-      (function () {
-        const R = rng(43);
-        const sp = $('#crSpeck'); for (let i = 0; i < 240; i++) el('circle', { cx: (R() * 1000).toFixed(1), cy: (GY - 86 + R() * 170).toFixed(1), r: (.5 + R() * 1.3).toFixed(2), fill: '#9a8460', 'fill-opacity': (.2 + R() * .4).toFixed(2) }, sp);
-        let b = '';
-        for (let f = 0; f < 4; f++) b += `<rect x="860" y="${GY - 60 - f * 60}" width="120" height="60" fill="#e9e1d2" stroke="#a89470" stroke-width=".8"/><rect x="872" y="${GY - 48 - f * 60}" width="22" height="26" fill="#9fc6dc" stroke="#7a8a90" stroke-width=".6"/><rect x="930" y="${GY - 48 - f * 60}" width="22" height="26" fill="#9fc6dc" stroke="#7a8a90" stroke-width=".6"/>`;
-        b += `<path d="M856 ${GY - 240} V${GY} M984 ${GY - 240} V${GY}" stroke="#8d8983" stroke-width="3"/>`;
-        $('#crBuilding').innerHTML = b;
-      })();
 
       const moment = () => LOADS[st.load].w * st.pos - st.blocks * CW;   // forward (+) or backward (−)
       function verdict() { const m = moment(); return m > S ? 'fwd' : -m > S ? 'back' : m > S / 2 ? 'wobble' : 'ok'; }
@@ -174,16 +162,15 @@
       }
       function setPhase(p) { st.phase = p; HH.setSteps(root, p); idle(); renderControls(); }
       function intro() {
-        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 160 100" aria-hidden="true">${mini(3).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div>
+        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="40 60 820 560" style="height:120px;border-radius:12px" aria-hidden="true"><image href="img/crane-intro.webp" width="900" height="679"/></svg></div>
           <p class="eyebrow">공사장 · 도구의 힘</p><h2>기중기 기사</h2><p class="lead">커다란 타워 기중기로 벽돌을 옮겨 볼까?<br>짐을 어디에서 들어야 안전할까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
       }
       function predict() {
         setPhase('predict');
-        const light = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#e3ecef"/><rect y="88" width="160" height="12" fill="#ddc9a0"/><text x="80" y="58" text-anchor="middle" font-size="16" font-family="Jua, sans-serif" fill="#3b3226">짐이 가벼워져요</text></svg>`;
         ui.show(`<div class="ov-card">${HH.talk('owl', '벽돌 묶음을 기중기 <b>팔 끝 쪽</b>으로 옮겨서 들면 어떻게 될까?')}
           ${HH.talk('squirrel', '기중기는 엄청 크니까 어디서 들어도 끄떡없을 거야!')}
-          <div class="picks"><button type="button" class="pick" data-pick="fine">${mini(3)}<span>그대로 튼튼해요</span></button><button type="button" class="pick" data-pick="tip">${mini(3, 14)}<span>넘어질 수 있어요</span></button><button type="button" class="pick" data-pick="light">${light}<span>짐이 가벼워져요</span></button></div></div>`);
+          <div class="picks"><button type="button" class="pick" data-pick="fine">${pic('crane-pick-fine')}<span>그대로 튼튼해요</span></button><button type="button" class="pick" data-pick="tip">${pic('crane-pick-tip')}<span>넘어질 수 있어요</span></button><button type="button" class="pick" data-pick="light">${pic('crane-pick-light')}<span>짐이 가벼워져요</span></button></div></div>`);
       }
       function discover() {
         setPhase('discover'); HH.addCard('crane-far');

@@ -61,9 +61,14 @@ window.HH = (function () {
   function view(name, v) { views[name] = v; }
 
   /* discovery cards (kept per device; the page works without storage) */
+  /* the store is re-read before every save and on every screen change, so cards earned in another tab or window
+     of the same browser are never overwritten or hidden */
   let got = new Set();
-  try { const s = localStorage.getItem('hh-cards'); if (s) got = new Set(JSON.parse(s)); } catch (e) { }
-  function save() { try { localStorage.setItem('hh-cards', JSON.stringify([...got])); } catch (e) { } }
+  function readStore() { try { const s = localStorage.getItem('hh-cards'); return s ? JSON.parse(s) : []; } catch (e) { return null; } }   // null = no storage here
+  function load() { const s = readStore(); if (s) got = new Set(s); }
+  load();
+  function save() { const s = readStore(); if (!s) return; got = new Set([...s, ...got]); try { localStorage.setItem('hh-cards', JSON.stringify([...got])); } catch (e) { } }
+  window.addEventListener('storage', e => { if (e.key === 'hh-cards') { load(); updateCount(); } });
   function hasCard(id) { return got.has(id); }
   function addCard(id) {
     if (got.has(id)) return false;
@@ -72,7 +77,7 @@ window.HH = (function () {
     if (n) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
     return true;
   }
-  function clearAll() { got = new Set(); save(); updateCount(); }
+  function clearAll() { got = new Set(); try { localStorage.setItem('hh-cards', '[]'); localStorage.removeItem('hh-celebrated'); } catch (e) { } updateCount(); }
   function updateCount() { const n = document.getElementById('cardN'); if (n) n.textContent = got.size; }
   function expCards(id) { return exps[id] ? exps[id].cards : []; }
   function expDone(id) { return expCards(id).some(c => got.has(c.id)); }
@@ -103,6 +108,9 @@ window.HH = (function () {
     if (pose) html = html.split(`<div class="portrait">${OWL_SVG}</div>`).join(`<div class="portrait">${POSE(pose)}</div>`);
     const sqPose = disc ? 'dotori-note.webp' : pred ? 'dotori-magnify.webp' : 'dotori-wave.webp';
     html = html.split(`<div class="portrait">${SQ_SVG}</div>`).join(`<div class="portrait"><img src="img/${sqPose}" alt="도토리"></div>`);
+    /* every pop-up that appears while playing ends the same way: 나가기 (back to the playground) and 더 놀기 */
+    html = html.replace(/<button type="button" class="btn primary" data-act="close">[^<]*<\/button>/g,
+      '<div class="row" style="justify-content:center;margin-top:4px"><a class="btn" href="#map">나가기</a><button type="button" class="btn primary" data-act="close">더 놀기</button></div>');
     return html;
   }
   function talk(who, text) {
@@ -119,7 +127,7 @@ window.HH = (function () {
     <header class="top">
       <div><p class="eyebrow">${z ? z.name + ' · ' + z.sub : ''}</p><h1>${CATALOG[o.id].title}</h1></div>
       <div class="stepbar"><ol class="steps" id="steps"><li data-step="predict">예상</li><li data-step="test">실험</li><li data-step="discover">발견</li><li data-step="play">놀이</li></ol><div class="mission" id="missionChip" hidden></div></div>
-      <div class="tools"><a class="ghost" href="#map">← 실험 목록</a><button class="ghost" id="resetBtn" type="button">처음부터</button></div>
+      <div class="tools"><a class="exit-btn" id="exitBtn" href="#map" hidden>나가기</a></div>
     </header>
     <div class="guide-strip"><div class="guide"><div class="portrait" id="portrait"></div><div class="bubble" id="bubble" aria-live="polite"></div></div></div>
     <div class="play-area">
@@ -137,6 +145,7 @@ window.HH = (function () {
   function setSteps(root, phase) {
     const order = ['predict', 'test', 'discover', 'play'], idx = order.indexOf(phase);
     root.querySelectorAll('#steps li').forEach((li, i) => { li.classList.toggle('now', i === idx); li.classList.toggle('done', idx > i); });
+    const ex = root.querySelector('#exitBtn'); if (ex) ex.hidden = phase !== 'play';   // 나가기 only while playing
     const m = missionOf(root);
     if (phase === 'play') { if (!m.on) { Object.assign(m, { on: true, n: 0, done: false, goal: (exps[curId] && exps[curId].goal) || 4 }); hookMission(root); } }
     else m.on = false;
@@ -181,7 +190,7 @@ window.HH = (function () {
         <p class="eyebrow">${CATALOG[curId] ? CATALOG[curId].title : ''} · 놀이 미션 ${m.goal}/${m.goal}</p>
         <h2>미션 완료!</h2>
         <p class="lead">${m.goal}번의 과학 놀이를 모두 해냈어요. 정말 멋진 과학자예요!</p>
-        <div class="row" style="justify-content:center;margin-top:4px"><a class="btn primary" href="#map">과학놀이터로 바로가기</a><button type="button" class="btn" data-hhclose>조금 더 놀기</button></div></div>`);
+        <div class="row" style="justify-content:center;margin-top:4px"><a class="btn primary" href="#map">나가기</a><button type="button" class="btn" data-hhclose>더 놀기</button></div></div>`);
     };
     setTimeout(show, 1400);
   }
@@ -238,6 +247,7 @@ window.HH = (function () {
     const root = document.createElement('div');
     host.appendChild(root);
     window.scrollTo(0, 0);
+    load(); updateCount();
     curId = exps[h] ? h : null;
     if (exps[h]) current = exps[h];
     else if (views[h]) current = views[h];
