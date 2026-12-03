@@ -337,6 +337,16 @@ h1{font-size:clamp(20px,2.4vw,27px)}
 .done-hoho{width:150px;height:auto;display:block}
 /* all-lights celebration */
 .celebrate{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,rgba(40,48,110,.55),rgba(20,22,48,.78));padding:16px;animation:celIn .4s ease}
+.crown{display:inline-grid;place-items:center;vertical-align:middle;margin-left:8px;padding:0;border:0;background:none;width:54px;height:44px;filter:drop-shadow(0 3px 4px rgba(156,106,6,.35));animation:crownBob 2.6s ease-in-out infinite;cursor:pointer}
+.crown svg{width:100%;height:100%;overflow:visible}
+.crown:hover{filter:drop-shadow(0 0 8px rgba(255,214,90,.9))}
+.crown-spark{animation:crownTwinkle 1.6s ease-in-out infinite;transform-origin:60px 10px}
+@keyframes crownBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-4px) rotate(4deg)}}
+@keyframes crownTwinkle{0%,100%{opacity:.2}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.crown,.crown-spark{animation:none}}
+.celebrate.fx-only{background:rgba(20,22,48,.35)}
+.celebrate.fx-only .cel-card{display:none}
+.cel-x{position:absolute;top:14px;right:16px;z-index:2;font-family:var(--display);font-size:17px;padding:8px 18px;border-radius:999px;border:2px solid #fff;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .cel-3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .3s}
 .cel-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .cel-confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:celFall 3s linear forwards}
@@ -539,7 +549,7 @@ h1{font-size:clamp(20px,2.4vw,27px)}
 </div>
 
 <script src="js/core.js?v=n45"></script>
-<script src="js/map.js?v=n50"></script>
+<script src="js/map.js?v=n53"></script>
 <script src="js/exp-balloon.js?v=n36"></script>
 <script src="js/exp-seesaw.js?v=n23"></script>
 <script src="js/exp-pulley.js?v=n23"></script>
