@@ -270,7 +270,6 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4v
 .ctrl-col .angles.tiles .ang>span~span{display:none}
 svg[data-fit="whole"]{background:#fdf8ee}
 .ctrl-col .angles.tiles .ang{background:#fbf8f0}
-.ctrl-col .angles.tiles .ang>svg{padding:4px 6px 2px;box-sizing:border-box}
 .ctrl-col .angles.tiles .ang::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 .ctrl-col .angles.tiles .ang.on::after{box-shadow:inset 0 0 0 4px var(--c)}
 .ctrl-col .angles.tiles .ang .done{z-index:1;top:6px;right:8px;width:24px;height:24px;border-radius:50%;background:#fffdf6;display:grid;place-items:center;box-shadow:0 1px 3px rgba(59,50,38,.25)}
@@ -383,6 +382,7 @@ h1{font-size:clamp(20px,2.4vw,27px)}
 .home-top{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(200px,260px);align-items:center;gap:8px 14px}
 .chars img.hoho-big{height:150px;width:auto;display:block}
 .chars img.dotori-big{height:118px;width:auto;display:block;margin-left:-14px}
+.chars img.plane-intro{height:86px;width:auto;display:block;align-self:center;margin-left:10px}
 .talk .portrait img{width:100%;height:auto;display:block}
 .home-title h1{white-space:nowrap}
 .home-say{font-size:15px}
@@ -509,6 +509,15 @@ h1{font-size:clamp(20px,2.4vw,27px)}
     <path d="M12 2.5 v5 h3 v-3 h3 v4.5 h3 v-6.5 Z" fill="url(#brassG)" stroke="#6e5214" stroke-width=".7"/>
     <path d="M-4 -1 H20" stroke="#fff3c4" stroke-width=".7" opacity=".7"/>
   </symbol>
+  <!-- 둥둥 퐁당 물건 그림 (img/float-*.webp) -->
+  <symbol id="fobj-log" viewBox="0 0 360 156"><image href="img/float-log.webp" width="360" height="156"/></symbol>
+  <symbol id="fobj-coin" viewBox="0 0 285 280"><image href="img/float-coin.webp" width="285" height="280"/></symbol>
+  <symbol id="fobj-melon" viewBox="0 0 328 360"><image href="img/float-melon.webp" width="328" height="360"/></symbol>
+  <symbol id="fobj-clip" viewBox="0 0 149 357"><image href="img/float-clip.webp" width="149" height="357"/></symbol>
+  <symbol id="fobj-apple" viewBox="0 0 309 353"><image href="img/float-apple.webp" width="309" height="353"/></symbol>
+  <symbol id="fobj-stone" viewBox="0 0 353 250"><image href="img/float-stone.webp" width="353" height="250"/></symbol>
+  <symbol id="fobj-pingpong" viewBox="0 0 291 302"><image href="img/float-pingpong.webp" width="291" height="302"/></symbol>
+  <symbol id="fobj-key" viewBox="0 0 360 164"><image href="img/float-key.webp" width="360" height="164"/></symbol>
   <symbol id="obj-egg" viewBox="-17 -22 34 44">
     <path d="M0 -21 C11 -21 16 -4 16 6 C16 16 9 21 0 21 C-9 21 -16 16 -16 6 C-16 -4 -11 -21 0 -21 Z" fill="url(#eggG)" stroke="#9a7450" stroke-width=".8"/>
     <g fill="#a77d55" opacity=".35"><circle cx="5" cy="4" r=".8"/><circle cx="-6" cy="10" r=".7"/><circle cx="8" cy="12" r=".6"/><circle cx="-3" cy="-6" r=".6"/></g>
@@ -561,23 +570,23 @@ h1{font-size:clamp(20px,2.4vw,27px)}
   <main id="view"></main>
 </div>
 
-<script src="js/core.js?v=n57"></script>
-<script src="js/map.js?v=n53"></script>
-<script src="js/exp-balloon.js?v=n36"></script>
-<script src="js/exp-seesaw.js?v=n23"></script>
-<script src="js/exp-pulley.js?v=n23"></script>
-<script src="js/exp-float.js?v=n59"></script>
-<script src="js/exp-clayboat.js?v=n57"></script>
-<script src="js/exp-magnet.js?v=n23"></script>
-<script src="js/exp-plane.js?v=n23"></script>
-<script src="js/exp-shadow.js?v=n23"></script>
-<script src="js/exp-xylophone.js?v=n23"></script>
-<script src="js/exp-parachute.js?v=n23"></script>
-<script src="js/exp-slide.js?v=n61"></script>
-<script src="js/exp-swing.js?v=n34"></script>
-<script src="js/exp-crane.js?v=n57"></script>
-<script src="js/exp-lever.js?v=n39"></script>
-<script src="js/exp-rocket.js?v=n23"></script>
-<script src="js/exp-cupphone.js?v=n23"></script>
-<script src="js/exp-race.js?v=n57"></script>
+<script src="js/core.js?v=n70"></script>
+<script src="js/map.js?v=n70"></script>
+<script src="js/exp-balloon.js?v=n70"></script>
+<script src="js/exp-seesaw.js?v=n70"></script>
+<script src="js/exp-pulley.js?v=n70"></script>
+<script src="js/exp-float.js?v=n70"></script>
+<script src="js/exp-clayboat.js?v=n70"></script>
+<script src="js/exp-magnet.js?v=n70"></script>
+<script src="js/exp-plane.js?v=n70"></script>
+<script src="js/exp-shadow.js?v=n70"></script>
+<script src="js/exp-xylophone.js?v=n70"></script>
+<script src="js/exp-parachute.js?v=n70"></script>
+<script src="js/exp-slide.js?v=n70"></script>
+<script src="js/exp-swing.js?v=n70"></script>
+<script src="js/exp-crane.js?v=n70"></script>
+<script src="js/exp-lever.js?v=n70"></script>
+<script src="js/exp-rocket.js?v=n70"></script>
+<script src="js/exp-cupphone.js?v=n70"></script>
+<script src="js/exp-race.js?v=n70"></script>
 <script>HH.start();</script>
