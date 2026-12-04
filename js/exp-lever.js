@@ -1,7 +1,7 @@
 /* 공사장 · 지렛대로 바위 들기 */
 (function () {
-  const { el, rng, josa } = HH;
-  const X0 = 190, U = 70, LEN = 8, GY = 452, FY = GY - 32, LIFT = 40;   // lever starts at X0, 8 units long, rests on the fulcrum top FY
+  const { josa } = HH;
+  const X0 = 190, U = 70, LEN = 8, GY = 452, FY = GY - 40, LIFT = 40;   // lever starts at X0, 8 units long, rests on the fulcrum top FY
   const ROCKS = { small: { name: '작은 돌', w: 2, r: 26 }, big: { name: '큰 바위', w: 6, r: 44 }, huge: { name: '아주 큰 바위', w: 12, r: 58 } };
   const SPOTS = { near: { name: '바위 가까이', a: 2 }, mid: { name: '가운데', a: 4 }, far: { name: '내 쪽 가까이', a: 6 } };
   const SK = ['near', 'mid', 'far'];
@@ -9,34 +9,42 @@
   /* friends who can climb on in the play stage: a rabbit weighs 1, the big elephant weighs 4 */
   const RIDERS = { rabbit: { name: '토끼', w: 1, s: 46, sym: 'rabbit' }, elephant: { name: '코끼리', w: 4, s: 78, sym: 'elephant' } };
 
+  /* pictures: img/lever-rock.webp (440×358, rock 433.6 wide, base at y 355, centre x 220),
+     img/lever-fulcrum.webp (480×236, half log 233.4 tall, base at y 234.7, centre x 240),
+     img/stick.webp (2000×667, rod x 63–1937, centre y 332, 82 thick) — the same stick as elsewhere,
+     img/worksite-bg.webp (1400×788, field with a dirt ground from about 60% down) */
   function rockSVG(r) {
-    return `<path d="M${-r} 0 C${-r * 1.05} ${-r * .9} ${-r * .4} ${-r * 1.6} ${r * .2} ${-r * 1.45} C${r * .9} ${-r * 1.3} ${r * 1.1} ${-r * .5} ${r} 0 Z" fill="url(#stoneG)" stroke="#4f4d48" stroke-width=".9"/>
-      <path d="M${-r * .5} ${-r * .9} C${-r * .2} ${-r * 1.2} ${r * .2} ${-r * 1.2} ${r * .4} ${-r * 1.05}" fill="none" stroke="#e2dfd8" stroke-width="1.4" opacity=".6"/><circle cx="${r * .3}" cy="${-r * .5}" r="1.4" fill="#55524d"/><circle cx="${-r * .3}" cy="${-r * .4}" r="1.1" fill="#55524d"/>`;
+    const s = 2.1 * r / 433.6;
+    return `<image href="img/lever-rock.webp" x="${(-220 * s).toFixed(1)}" y="${(-355 * s).toFixed(1)}" width="${(440 * s).toFixed(1)}" height="${(358 * s).toFixed(1)}"/>`;
   }
-  function fulcrumSVG(x) { return `<g transform="translate(${x} ${GY})"><path d="M-30 0 C-28 -34 28 -34 30 0 Z" fill="url(#barkG)" stroke="#4e3420" stroke-width=".9"/><ellipse cx="0" cy="-30" rx="8" ry="4" fill="#e3c38f" stroke="#8a6440" stroke-width=".7"/></g>`; }
+  function fulImg(x, base, h) {   // half log standing on `base`, its top `h` higher, centred on x
+    const s = h / 233.4;
+    return `<image href="img/lever-fulcrum.webp" x="${(x - 240 * s).toFixed(1)}" y="${(base - 234.7 * s).toFixed(1)}" width="${(480 * s).toFixed(1)}" height="${(236 * s).toFixed(1)}"/>`;
+  }
+  function stickImg(x, cy, len, th) {   // the stick from x to x+len, centred on cy, th thick
+    const sx = len / 1874, sy = th / 82;
+    return `<image href="img/stick.webp" x="${(x - 63 * sx).toFixed(1)}" y="${(cy - 332 * sy).toFixed(1)}" width="${(2000 * sx).toFixed(1)}" height="${(667 * sy).toFixed(1)}" preserveAspectRatio="none"/>`;
+  }
+  const bgImg = (w, h) => `<image href="img/worksite-bg.webp" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  function fulcrumSVG(x) { return fulImg(x, GY, GY - FY - 4); }
   function mini(a, ang) {
     const k = .16, x0 = 16, fx = x0 + a * U * k;
-    return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#e3ecef"/><rect y="78" width="160" height="22" fill="#ddc9a0"/>
-      <path d="M${fx - 8} 78 Q${fx} 62 ${fx + 8} 78 Z" fill="#7d5a3a"/>
-      <g transform="rotate(${ang || 0} ${fx} 66)"><rect x="${x0}" y="64" width="${LEN * U * k}" height="4" rx="1" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".6"/><g transform="translate(${x0 + 10} 64)">${rockSVG(10)}</g></g>
-      <path d="M${fx} 84 v6" stroke="#d9822b" stroke-width="2"/></svg>`;
+    return `<svg viewBox="0 0 160 100" aria-hidden="true">${bgImg(160, 100)}
+      ${fulImg(fx, 80, 12)}
+      <g transform="rotate(${ang || 0} ${fx} 66)">${stickImg(x0, 66, LEN * U * k, 4.5)}<g transform="translate(${x0 + 10} 64)">${rockSVG(10)}</g></g>
+      <path d="M${fx} 84 v6" stroke="#d9822b" stroke-width="2.4"/></svg>`;
   }
-  const art1 = () => `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#e3ecef"/><rect y="78" width="160" height="18" fill="#ddc9a0"/>
-    <path d="M42 78 Q50 62 58 78 Z" fill="#7d5a3a"/><g transform="rotate(10 50 66)"><rect x="18" y="64" width="128" height="4" fill="url(#wood)"/><g transform="translate(30 64)">${rockSVG(14)}</g></g>
+  const art1 = () => `<svg viewBox="0 0 160 96" aria-hidden="true">${bgImg(160, 96)}
+    ${fulImg(50, 78, 10)}<g transform="rotate(10 50 66)">${stickImg(18, 66, 128, 4.5)}<g transform="translate(30 64)">${rockSVG(14)}</g></g>
     <use href="#squirrel" x="126" y="60" width="26" height="26"/><text x="50" y="92" text-anchor="middle" font-size="8.5" fill="#3b3226">받침은 바위 가까이</text></svg>`;
-  const art2 = () => `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#e3ecef"/><rect y="80" width="160" height="16" fill="#ddc9a0"/>
-    <path d="M30 80 Q36 68 42 80 Z" fill="#7d5a3a"/><g transform="rotate(14 36 70)"><rect x="18" y="68" width="130" height="4" fill="url(#wood)"/></g>
+  const art2 = () => `<svg viewBox="0 0 160 96" aria-hidden="true">${bgImg(160, 96)}
+    ${fulImg(36, 80, 8)}<g transform="rotate(14 36 70)">${stickImg(18, 70, 130, 4.5)}</g>
     <path d="M24 64 V52" stroke="#3c5f30" stroke-width="2"/><path d="M20 56 L24 50 L28 56" fill="none" stroke="#3c5f30" stroke-width="2"/>
     <path d="M140 46 V86" stroke="#9c4524" stroke-width="2"/><path d="M136 82 L140 88 L144 82" fill="none" stroke="#9c4524" stroke-width="2"/>
     <text x="24" y="44" text-anchor="middle" font-size="8" fill="#3c5f30">조금</text><text x="128" y="40" text-anchor="middle" font-size="8" fill="#9c4524">많이</text></svg>`;
 
   const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="통나무 받침과 긴 나무판으로 커다란 바위를 들어 올리는 장면">
-    <rect width="1000" height="560" fill="url(#skyE)"/>
-    <circle cx="860" cy="70" r="80" fill="url(#sunGlow)"/>
-    <path d="M0 330 C140 300 260 316 380 320 C520 324 640 292 780 300 C880 306 950 292 1000 296 L1000 400 L0 400 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-    <g id="lvTrees"></g>
-    <rect y="${GY - 60}" width="1000" height="${560 - GY + 60}" fill="#ddc9a0"/><g id="lvSpeck"></g>
-    <path d="M0 ${GY} H1000" stroke="#b89a62" stroke-width="1"/>
+    ${bgImg(1000, 560)}
     <g id="lvScene"></g>
     <g id="lvFx"></g>
   </svg>`;
@@ -65,25 +73,19 @@
       function fresh() { Object.assign(st, { phase: 'intro', pred: null, spot: 'near', a: 2, rock: 'big', friends: 0, riders: [], lifted: false, results: {}, busy: false, missions: {} }); }
       fresh();
 
-      (function () {
-        const R = rng(47);
-        const t = $('#lvTrees'); [40, 120, 760, 840, 940].forEach(x => HH.tree(t, x, 392, .8 + R() * .4));
-        const sp = $('#lvSpeck'); for (let i = 0; i < 220; i++) el('circle', { cx: (R() * 1000).toFixed(1), cy: (GY - 56 + R() * 160).toFixed(1), r: (.5 + R() * 1.3).toFixed(2), fill: '#9a8460', 'fill-opacity': (.2 + R() * .4).toFixed(2) }, sp);
-      })();
-
       function draw(ang, arrows) {
         const a = st.a, fx = X0 + a * U, r = ROCKS[st.rock].r;
         let s = fulcrumSVG(fx);
         // lever rotates about the fulcrum top; negative angle lifts the rock end
         s += `<g transform="rotate(${ang.toFixed(2)} ${fx} ${FY})">`;
-        s += `<rect x="${X0}" y="${FY - 8}" width="${LEN * U}" height="12" rx="3" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".9"/><path d="M${X0 + 10} ${FY - 3} H${X0 + LEN * U - 10}" stroke="#7a5230" stroke-width=".6" opacity=".6"/>`;
-        for (let k = 1; k < LEN; k++) s += `<path d="M${X0 + k * U} ${FY - 8} v4" stroke="#6e4a2b" stroke-width=".8"/>`;
-        s += `<g transform="translate(${X0 + 36} ${FY - 8})">${rockSVG(r)}</g>`;
+        s += stickImg(X0, FY - 3, LEN * U, 14);
+        for (let k = 1; k < LEN; k++) s += `<path d="M${X0 + k * U} ${FY - 9} v5" stroke="#8a5a2b" stroke-width="1.2" opacity=".7"/>`;
+        s += `<g transform="translate(${X0 + 36} ${FY - 9})">${rockSVG(r)}</g>`;
         if (st.phase === 'play') {
           // play: up to two riders side by side at the far end, the elephant much bigger
           let x = X0 + LEN * U - 8;
-          for (let i = st.riders.length - 1; i >= 0; i--) { const r = RIDERS[st.riders[i]]; x -= r.s * .78; s += `<use href="#${r.sym}" x="${(x - r.s * .11).toFixed(1)}" y="${FY - 8 - r.s + 4}" width="${r.s}" height="${r.s}"/>`; }
-        } else for (let i = 0; i < Math.min(st.friends, 8); i++) { const col = i % 2, row = Math.floor(i / 2); s += `<use href="#${i % 3 === 2 ? 'rabbit' : 'squirrel'}" x="${X0 + LEN * U - 70 + col * 34}" y="${FY - 52 - row * 30}" width="46" height="46"/>`; }
+          for (let i = st.riders.length - 1; i >= 0; i--) { const r = RIDERS[st.riders[i]]; x -= r.s * .78; s += `<use href="#${r.sym}" x="${(x - r.s * .11).toFixed(1)}" y="${FY - 10 - r.s + 4}" width="${r.s}" height="${r.s}"/>`; }
+        } else for (let i = 0; i < Math.min(st.friends, 8); i++) { const col = i % 2, row = Math.floor(i / 2); s += `<use href="#${i % 3 === 2 ? 'rabbit' : 'squirrel'}" x="${X0 + LEN * U - 70 + col * 34}" y="${FY - 54 - row * 30}" width="46" height="46"/>`; }
         s += `</g>`;
         // fulcrum position ruler under the lever
         for (let k = 0; k <= LEN; k++) s += `<text x="${X0 + k * U}" y="${GY + 20}" text-anchor="middle" font-size="12" fill="#5e4428">${k}</text>`;
@@ -153,7 +155,7 @@
             <div class="row"><span class="lock"><svg viewBox="0 0 16 18" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2" fill="#c9b48a" stroke="#7a6a4a" stroke-width=".8"/><path d="M4.5 8 V5.5 a3.5 3.5 0 0 1 7 0 V8" fill="none" stroke="#7a6a4a" stroke-width="1.4"/></svg>바위는 똑같이</span><button type="button" class="throw" id="tryBtn" ${st.busy ? 'disabled' : ''}>친구들 올라타!</button></div>`;
           side.innerHTML = `<p class="lab">친구 몇 명이 필요할까?</p>${table()}${SK.every(k => st.results[k]) ? '<button type="button" class="btn primary wide glow" data-act="discover">발견하기</button>' : ''}`;
         } else if (st.phase === 'play') {
-          c.innerHTML = `<p class="lab">어떤 바위를 들까?</p><div class="angles">${Object.keys(ROCKS).map(k => `<button type="button" class="ang ${st.rock === k ? 'on' : ''}" data-rock="${k}" style="--c:#a8700c" ${st.busy ? 'disabled' : ''}><svg viewBox="-64 -96 128 100" style="max-width:${30 + ROCKS[k].r * .5}px" aria-hidden="true">${rockSVG(ROCKS[k].r)}</svg><span style="font-size:13px">${ROCKS[k].name}</span><span style="font-size:12px;color:var(--ink-soft)">추 ${ROCKS[k].w}개</span></button>`).join('')}</div>
+          c.innerHTML = `<p class="lab">어떤 바위를 들까?</p><div class="angles">${Object.keys(ROCKS).map(k => `<button type="button" class="ang ${st.rock === k ? 'on' : ''}" data-rock="${k}" style="--c:#a8700c" ${st.busy ? 'disabled' : ''}><svg viewBox="-66 -102 132 104" style="max-width:${30 + ROCKS[k].r * .5}px" aria-hidden="true">${rockSVG(ROCKS[k].r)}</svg><span style="font-size:13px">${ROCKS[k].name}</span><span style="font-size:12px;color:var(--ink-soft)">추 ${ROCKS[k].w}개</span></button>`).join('')}</div>
             <label class="lab" for="aR" style="margin-top:10px">받침 위치: ${st.a}칸</label><div class="slide"><span>바위 쪽</span><input type="range" id="aR" min="1" max="7" step="1" value="${st.a}" ${st.busy ? 'disabled' : ''}><span>내 쪽</span></div>
             <p class="lab" style="margin-top:10px">누가 올라탈까? (${st.friends}/2)</p><div class="angles" style="grid-template-columns:1fr 1fr">${Object.keys(RIDERS).map(k => `<button type="button" class="ang" data-act="on" data-kind="${k}" style="--c:#a8700c" ${st.friends >= 2 || st.busy ? 'disabled' : ''}><svg viewBox="0 0 100 100" style="max-width:${k === 'elephant' ? 56 : 40}px" aria-hidden="true"><use href="#${RIDERS[k].sym}" width="100" height="100"/></svg><span style="font-size:13px">${RIDERS[k].name}</span><span style="font-size:12px;color:var(--ink-soft)">추 ${RIDERS[k].w}개</span></button>`).join('')}</div>
             <div class="row" style="margin-top:8px"><button type="button" class="btn small" data-act="off" ${st.friends === 0 || st.busy ? 'disabled' : ''}>내려오기</button></div>`;

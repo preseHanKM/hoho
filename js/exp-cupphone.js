@@ -1,7 +1,7 @@
 /* 빛과 소리 극장 · 실 전화기 */
 (function () {
   const { el, rng, josa } = HH;
-  const SX = 196, SY = 262, FLOOR = 470;
+  const SX = 196, SY = 330, FLOOR = 520;
   const TESTS = { taut: { name: '팽팽하게', color: '#2f8f86' }, slack: { name: '느슨하게', color: '#d9822b' }, pinch: { name: '가운데를 잡기', color: '#7c62ad' } };
   const TK = ['taut', 'slack', 'pinch'];
   const MATS = { yarn: { name: '털실', m: .45, col: '#d4574a', w: 3.2 }, cotton: { name: '면실', m: .75, col: '#efe6d2', w: 1.6 }, fishing: { name: '낚싯줄', m: .9, col: '#9fd3ef', w: 1.1 }, wire: { name: '철사', m: 1, col: '#9aa1a7', w: 1.4 } };
@@ -18,18 +18,19 @@
     return { x, y: SY };
   }
   function stringPath(mode, x1) { return mode === 'slack' ? `M${SX} ${SY} Q${(SX + x1) / 2} ${SY + 260} ${x1} ${SY}` : `M${SX} ${SY} L${x1} ${SY}`; }
-  function mini(mode) {
-    const k = .16, x1 = 120;
-    return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#f3e9d6"/>
-      <use href="#squirrel" x="4" y="34" width="34" height="34"/><use href="#rabbit" x="122" y="36" width="32" height="32"/>
-      <path d="${mode === 'slack' ? 'M36 46 Q80 96 124 46' : 'M36 46 L124 46'}" fill="none" stroke="#a8875a" stroke-width="1.4"/>
-      ${mode === 'pinch' ? '<path d="M76 38 L80 46 L84 38" fill="#7c62ad" stroke="#4f3d75" stroke-width=".8"/><rect x="74" y="30" width="12" height="9" rx="2" fill="#7c62ad"/>' : ''}</svg>`;
+  /* the user's pictures of the three ways to hold the string: cp-{mode}.webp (454×284, for card-shaped boxes)
+     and cp-{mode}-wide.webp (454×124, for the wide choice buttons) */
+  function mini(mode, wide) {
+    return wide ? `<svg viewBox="0 0 454 124" aria-hidden="true"><image href="img/cp-${mode}-wide.webp" width="454" height="124"/></svg>`
+      : `<svg viewBox="0 0 454 284" aria-hidden="true"><image href="img/cp-${mode}.webp" width="454" height="284"/></svg>`;
   }
   function meter(n) { return `<span style="display:inline-flex;gap:3px;align-items:flex-end">${[0, 1, 2].map(i => `<span style="width:9px;height:${10 + i * 7}px;border-radius:2px;background:${i < n ? '#3c5f30' : '#e7dcc4'}"></span>`).join('')}</span>`; }
   function art1() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#f3e9d6"/><use href="#squirrel" x="4" y="22" width="30" height="30"/><use href="#rabbit" x="126" y="24" width="28" height="28"/>
-      <path d="M32 32 H128" stroke="#a8875a" stroke-width="1.4"/><path d="M60 32 l3 -4 l3 8 l3 -8 l3 8 l3 -4" fill="none" stroke="#d9822b" stroke-width="1.4"/>
-      <path d="M32 70 Q80 100 128 70" fill="none" stroke="#a8875a" stroke-width="1.2" opacity=".7"/><text x="80" y="62" text-anchor="middle" font-size="8.5" fill="#9c4524">느슨하면 안 들려요</text></svg>`;
+    const tag = (y, t, c) => `<rect x="3" y="${y}" width="${t.length * 7.4 + 8}" height="12" rx="4" fill="#fffdf6" opacity=".92"/><text x="7" y="${y + 9}" font-size="8" fill="${c}">${t}</text>`;
+    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#e2a868"/>
+      <image href="img/cp-taut-wide.webp" x="0" y="0" width="160" height="47.5" preserveAspectRatio="xMidYMid slice"/>
+      <image href="img/cp-slack-wide.webp" x="0" y="48.5" width="160" height="47.5" preserveAspectRatio="xMidYMid slice"/>
+      ${tag(3, '팽팽: 잘 들려요', '#2f6b3a')}${tag(51.5, '느슨: 안 들려요', '#9c4524')}</svg>`;
   }
   function art2() {
     return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#f3e9d6"/>
@@ -37,12 +38,8 @@
       <path d="M150 14 V86" stroke="#9c4524" stroke-width="1" stroke-dasharray="2 3"/></svg>`;
   }
 
-  const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="극장 무대 뒤에서 종이컵 실 전화기로 친구에게 말을 보내는 장면">
-    <defs><linearGradient id="wallB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d9bd"/><stop offset="1" stop-color="#dcc6a0"/></linearGradient></defs>
-    <rect width="1000" height="560" fill="url(#wallB)"/>
-    <path d="M0 0 H70 C60 120 80 260 60 ${FLOOR} H0 Z M1000 0 H930 C940 120 920 260 940 ${FLOOR} H1000 Z" fill="#a8322b"/>
-    <g id="cpDeco" opacity=".7"></g>
-    <rect y="${FLOOR}" width="1000" height="${560 - FLOOR}" fill="#c79a68"/><g id="cpFloor"></g>
+  const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="학교와 놀이터가 보이는 야외 무대에서 종이컵 실 전화기로 친구에게 말을 보내는 장면">
+    <image href="img/cp-bg.webp" x="0" y="0" width="1000" height="560" preserveAspectRatio="none"/>
     <g id="cpScene"></g>
     <g id="cpPulses"></g>
     <g id="cpBubbles"></g>
@@ -62,7 +59,7 @@
       { id: 'phone-taut', no: 1, text: '실이 팽팽해야 떨림이 전해져서 소리가 잘 들려요.', art: art1 },
       { id: 'phone-mat', no: 2, text: '단단하고 팽팽한 줄일수록 떨림이 멀리까지 잘 전해져요.', art: art2 }
     ],
-    thumb() { return mini('taut').replace('<svg', '<svg class="xart"'); },
+    thumb() { return mini('taut').replace('<svg', '<svg class="xart"'); },   // the user's 팽팽하게 picture
     unmount() { this._alive = false; },
     mount(root) {
       const self = this; self._alive = true;
@@ -74,14 +71,6 @@
       function fresh() { Object.assign(st, { phase: 'intro', pred: null, mode: 'taut', results: {}, busy: false, mat: 'cotton', friend: 'near', missions: {} }); }
       fresh();
 
-      (function () {
-        const R = rng(67);
-        const d = $('#cpDeco');
-        d.innerHTML = `<rect x="150" y="60" width="120" height="150" fill="#fffaf0" stroke="#a89470"/><text x="210" y="100" text-anchor="middle" font-size="18" font-family="Jua, sans-serif" fill="#a8322b">오늘의 공연</text><path d="M170 120 H250 M170 140 H240 M170 160 H250" stroke="#c9b48a" stroke-width="3"/>
-          <rect x="740" y="70" width="110" height="140" fill="#fffaf0" stroke="#a89470"/><circle cx="795" cy="125" r="30" fill="#f2c230" opacity=".7"/><text x="795" y="190" text-anchor="middle" font-size="14" font-family="Jua, sans-serif" fill="#7457a8">소리 탐험</text>`;
-        const f = $('#cpFloor'); for (let x = 0; x < 1000; x += 90) el('path', { d: `M${x} ${FLOOR} V560`, stroke: '#a87a4c', 'stroke-width': .8, opacity: .6 }, f);
-      })();
-
       const listenerX = () => st.phase === 'play' ? FRIENDS[st.friend].x : 800;
       const mode = () => st.phase === 'play' ? 'taut' : st.mode;
       function drawScene() {
@@ -89,9 +78,11 @@
         const who = st.phase === 'play' ? FRIENDS[st.friend].who : 'rabbit';
         let s = `<use href="#squirrel" x="${SX - 128}" y="${SY - 70}" width="120" height="120"/>`;
         s += `<use href="#${who}" x="${x1 + 8}" y="${SY - (who === 'bear' ? 96 : 70)}" width="${who === 'bear' ? 130 : 110}" height="${who === 'bear' ? 130 : 110}" transform="translate(${2 * x1 + 8 + (who === 'bear' ? 130 : 110)} 0) scale(-1 1)"/>`;
+        // 가운데를 잡기: Dr. Hoho at his usual size (120×150, same floor line as the squirrel), standing behind the string he pinches
+        if (m === 'pinch') s += `<use href="#owl" x="${((SX + x1) / 2 - 60).toFixed(1)}" y="${SY - 100}" width="120" height="150"/>`;
         s += `<path d="${stringPath(m, x1)}" fill="none" stroke="#8a7a5c" stroke-width="${mat.w + 1}" opacity=".5"/><path d="${stringPath(m, x1)}" fill="none" stroke="${mat.col}" stroke-width="${mat.w}"/>`;
         s += cup(SX - 4, SY, 1) + cup(x1 + 4, SY, -1);
-        if (m === 'pinch') { const mx = (SX + x1) / 2; s += `<g transform="translate(${mx} ${SY})"><use href="#owl" x="-22" y="-18" width="44" height="55"/><rect x="-7" y="-12" width="14" height="12" rx="3" fill="#7c62ad" stroke="#4f3d75" stroke-width=".8"/><path d="M-5 0 L0 5 L5 0" fill="#7c62ad"/></g>`; }
+        if (m === 'pinch') { const mx = (SX + x1) / 2; s += `<g transform="translate(${mx} ${SY})"><circle r="6" fill="#7c62ad" stroke="#fff" stroke-width="2"/></g>`; }   // where he pinches the string
         if (st.phase === 'play') Object.keys(FRIENDS).forEach(k => { if (k === st.friend) return; const f = FRIENDS[k]; s += `<g opacity=".35"><use href="#${f.who}" x="${f.x - 20}" y="${FLOOR - 70}" width="70" height="70"/></g>`; });
         $('#cpScene').innerHTML = s;
       }
@@ -148,7 +139,7 @@
       function renderControls() {
         const c = $('#controls'), side = $('#side');
         if (st.phase === 'test' || st.phase === 'discover') {
-          c.innerHTML = `<p class="lab">실을 어떻게 할까?</p><div class="angles">${TK.map(k => `<button type="button" class="ang ${st.mode === k ? 'on' : ''}" data-mode="${k}" style="--c:${TESTS[k].color}" ${st.busy ? 'disabled' : ''} aria-pressed="${st.mode === k}">${mini(k)}<span style="font-size:14px">${TESTS[k].name}</span>${st.results[k] != null ? '<i class="done" aria-label="해 봤어요">✓</i>' : ''}</button>`).join('')}</div>
+          c.innerHTML = `<p class="lab">실을 어떻게 할까?</p><div class="angles">${TK.map(k => `<button type="button" class="ang ${st.mode === k ? 'on' : ''}" data-mode="${k}" style="--c:${TESTS[k].color}" ${st.busy ? 'disabled' : ''} aria-pressed="${st.mode === k}">${mini(k, true)}<span style="font-size:14px">${TESTS[k].name}</span>${st.results[k] != null ? '<i class="done" aria-label="해 봤어요">✓</i>' : ''}</button>`).join('')}</div>
             <div class="row"><span class="lock"><svg viewBox="0 0 16 18" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2" fill="#c9b48a" stroke="#7a6a4a" stroke-width=".8"/><path d="M4.5 8 V5.5 a3.5 3.5 0 0 1 7 0 V8" fill="none" stroke="#7a6a4a" stroke-width="1.4"/></svg>실과 거리는 똑같이</span><button type="button" class="throw" id="sendBtn" ${st.busy ? 'disabled' : ''}>말하기!</button></div>`;
           side.innerHTML = `<p class="lab">토끼에게 들렸을까?</p>${table()}${TK.every(k => st.results[k] != null) ? '<button type="button" class="btn primary wide glow" data-act="discover">발견하기</button>' : ''}`;
         } else if (st.phase === 'play') {
@@ -163,13 +154,16 @@
       }
       function setPhase(p) { st.phase = p; HH.setSteps(root, p); $('#cpBubbles').innerHTML = ''; drawScene(); renderControls(); }
       function intro() {
-        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 160 100" aria-hidden="true">${mini('taut').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div>
+        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<img class="plane-intro" src="img/cp-taut.webp" alt="" width="454" height="284" style="border-radius:14px"></div>
           <p class="eyebrow">빛과 소리 극장 · 소리</p><h2>실 전화기</h2><p class="lead">종이컵 두 개를 실로 이었어.<br>도토리의 목소리가 토끼에게 들릴까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
       }
       function predict() {
         setPhase('predict');
-        const eq = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#f3e9d6"/><text x="80" y="58" text-anchor="middle" font-size="18" font-family="Jua, sans-serif" fill="#3b3226">팽팽 = 느슨</text></svg>`;
+        const eq = `<svg viewBox="0 0 454 284" aria-hidden="true"><rect width="454" height="284" fill="#f6e7cf"/>
+          <image href="img/cp-taut-wide.webp" x="6" y="86" width="200" height="54.6"/><image href="img/cp-slack-wide.webp" x="248" y="86" width="200" height="54.6"/>
+          <text x="227" y="128" text-anchor="middle" font-size="46" font-family="Jua, sans-serif" fill="#3b3226">=</text>
+          <text x="106" y="182" text-anchor="middle" font-size="30" font-family="Jua, sans-serif" fill="#2f8f86">팽팽</text><text x="348" y="182" text-anchor="middle" font-size="30" font-family="Jua, sans-serif" fill="#d9822b">느슨</text></svg>`;
         ui.show(`<div class="ov-card">${HH.talk('owl', '실 전화기의 실을 <b>느슨하게</b> 늘어뜨리면 토끼에게 소리가 어떻게 들릴까?')}
           ${HH.talk('squirrel', '실이 늘어지면 소리가 천천히 편하게 갈 거야. 더 잘 들릴걸!')}
           <div class="picks"><button type="button" class="pick" data-pick="better">${mini('slack')}<span>더 잘 들려요</span></button><button type="button" class="pick" data-pick="worse">${mini('slack')}<span>잘 안 들려요</span></button><button type="button" class="pick" data-pick="same">${eq}<span>똑같아요</span></button></div></div>`);

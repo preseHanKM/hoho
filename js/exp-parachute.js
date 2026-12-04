@@ -1,96 +1,111 @@
 /* 하늘 정원 · 달걀 낙하산 */
 (function () {
-  const { el, rng } = HH;
-  const DX = 330, Y0 = 118, GROUND = 470, G = 900, K = 220, SAFE = 150, VMAX_METER = 420;
+  const { el } = HH;
+  /* layout follows the user's mockup (1600×900 drawn at 0.625): the egg hangs from the tower arm, the payload bottom starts at Y0
+     and lands on the mat at LAND */
+  const DX = 330, Y0 = 170, LAND = 480, G = 900, K = 220, SAFE = 150, VMAX_METER = 394;
   const TESTS = { none: { name: '낙하산 없음', A: .02, color: '#8a7a5c' }, small: { name: '작은 낙하산', A: 1, color: '#2f8f86' }, big: { name: '큰 낙하산', A: 4, color: '#d9822b' } };
   const TKEYS = ['none', 'small', 'big'];
   const SIZES = [1, 2, 3, 4, 6, 8];   // canopy areas for the 6 slider steps
   const vt = (A, m) => K * Math.sqrt(m / A);
 
-  function canopy(A, color) {
-    if (A < .5) return '';
-    const w = 26 * Math.sqrt(A), h = w * .55, c = color || '#e8574a';
-    return `<path d="M${-w} -64 C${-w} ${-64 - h * 1.35} ${w} ${-64 - h * 1.35} ${w} -64 Q${w * .5} ${-64 - h * .2} 0 -64 Q${-w * .5} ${-64 - h * .2} ${-w} -64 Z" fill="${c}" stroke="#5a2a20" stroke-width=".9"/>
-      <path d="M${-w * .32} ${-64 - h * .1} C${-w * .3} ${-64 - h * .9} ${w * .3} ${-64 - h * .9} ${w * .32} ${-64 - h * .1} Q0 ${-64 - h * .2} ${-w * .32} ${-64 - h * .1} Z" fill="#fffaf0" opacity=".9"/>
-      <path d="M${-w * .62} ${-64 - h * .12} Q${-w * .55} ${-64 - h * .8} ${-w * .1} ${-64 - h * 1}" fill="none" stroke="#5a2a20" stroke-width=".5" opacity=".5"/>
-      <path d="M${-w} -64 L-15 -20 M${-w * .5} ${-64 - h * .12} L-8 -20 M${w * .5} ${-64 - h * .12} L8 -20 M${w} -64 L15 -20" stroke="#8a7a5c" stroke-width=".8"/>`;
+  /* the user's pictures, measured in their original pixels:
+     parachute-large 1101×1004: canopy x5–1093 (centre 549), canopy bottom y≈400, basket x358–716 (centre 538), rim y818, bottom y998
+     parachute-small 884×1278:  canopy x6–875 (centre 441),  canopy bottom y≈400, basket x203–671 (centre 437), rim y985, bottom y1271
+     egg 675×891, broken egg 980×645 */
+  const CHUTE = {
+    large: { src: 'img/pc-chute-large.webp', W: 1101, H: 1004, cx: 538, bottom: 998, canopy: 1090, ccx: 549, cb: 400, cy: 385, rim: 818, bw: 358 },
+    small: { src: 'img/pc-chute-small.webp', W: 884, H: 1278, cx: 437, bottom: 1271, canopy: 872, ccx: 441, cb: 400, cy: 370, rim: 985, bw: 440 }
+  };
+  const EGG_W = 32.7, EGG_H = 43.2;
+  const eggImg = (x, y, w) => `<image href="img/pc-egg.webp" x="${(x - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${(w * 891 / 675).toFixed(1)}"/>`;
+  const canopyW = A => 80 * Math.pow(A, .4);
+  const chuteOf = A => { const c = CHUTE[A < 2.5 ? 'small' : 'large']; return { c, s: canopyW(A) / c.canopy }; };
+  const chuteH = A => { const { c, s } = chuteOf(A); return c.bottom * s; };
+  /* one horizontal band (source rows y0–y1) of a parachute picture, in the parachute's own coordinates */
+  function band(c, s, y0, y1, extra) {
+    return `<svg x="${(-c.cx * s).toFixed(2)}" y="${((y0 - c.bottom) * s).toFixed(2)}" width="${(c.W * s).toFixed(2)}" height="${((y1 - y0) * s).toFixed(2)}" viewBox="0 ${y0} ${c.W} ${y1 - y0}" preserveAspectRatio="none" ${extra || ''}><image href="${c.src}" width="${c.W}" height="${c.H}"/></svg>`;
   }
-  function basket(eggs) {
-    let e = '';
-    for (let i = 0; i < eggs; i++) { const x = (i - (eggs - 1) / 2) * 11; e += `<g transform="translate(${x} -16) scale(.42)"><use href="#obj-egg" x="-17" y="-22" width="34" height="44"/></g>`; }
-    return `${e}<path d="M-17 -20 H17 L13 0 H-13 Z" fill="#c9a06a" stroke="#6e4a2b" stroke-width=".9"/>
-      <path d="M-15 -14 H15 M-14 -8 H14 M-13 -3 H13 M-9 -20 L-8 0 M0 -20 V0 M9 -20 L8 0" stroke="#8a6440" stroke-width=".6" opacity=".8"/>`;
+  /* eggs sitting in the basket, about as big as the bare egg: drawn over the picture's own little egg, then the basket front again on top */
+  function basketEggs(c, s, n) {
+    if (!n) return '';
+    const bw = c.bw * s, rimY = (c.rim - c.bottom) * s;
+    const w = bw * [0, .62, .5, .44][n], h = w * 891 / 675, xs = [[0], [-.24, .24], [-.3, .3, 0]][n - 1];
+    return xs.map(k => eggImg(k * bw, rimY - h * .58 + (n === 3 && k === 0 ? 2 : 0), w)).join('');
   }
-  /* a canopy lying deflated on the ground to the right of the basket */
-  function deflated(A, color) {
-    const w = 26 * Math.sqrt(A);
-    return `<path d="M14 -16 Q${(20 + w * .3).toFixed(1)} -6 ${(22 + w * .4).toFixed(1)} 0" fill="none" stroke="#8a7a5c" stroke-width=".8"/>
-      <path d="M${(20 + w * .3).toFixed(1)} 0 C${(20 + w * .6).toFixed(1)} ${(-w * .32).toFixed(1)} ${(20 + w * 1.6).toFixed(1)} ${(-w * .28).toFixed(1)} ${(20 + w * 1.9).toFixed(1)} 0 Q${(20 + w * 1.1).toFixed(1)} -4 ${(20 + w * .3).toFixed(1)} 0 Z" fill="${color}" stroke="#5a2a20" stroke-width=".8"/>
-      <path d="M${(20 + w * .9).toFixed(1)} ${(-w * .22).toFixed(1)} Q${(20 + w * 1.1).toFixed(1)} -6 ${(20 + w * 1.05).toFixed(1)} -2" fill="none" stroke="#fffaf0" stroke-width="3" opacity=".8"/>`;
+  /* a parachute with its basket; origin = bottom centre of the basket.
+     p = 0: hanging open. p → 1: after landing the canopy sinks, tips over to the right and lies flat on the ground beside the basket. */
+  function chute(A, eggs, p) {
+    const { c, s } = chuteOf(A);
+    const front = band(c, s, c.rim, c.H);
+    if (!p) return `<image href="${c.src}" x="${(-c.cx * s).toFixed(1)}" y="${(-c.bottom * s).toFixed(1)}" width="${(c.W * s).toFixed(1)}" height="${(c.H * s).toFixed(1)}"/>${basketEggs(c, s, eggs)}${eggs ? front : ''}`;
+    const P = [(c.ccx - c.cx) * s, (c.cb - c.bottom) * s], cw = c.canopy * s, ch = (c.cb - 5) * s;
+    const T = [c.bw * s / 2 + 2, -.15 * cw];
+    const tx = P[0] + (T[0] - P[0]) * p, ty = P[1] + (T[1] - P[1]) * p, sy = 1 - .7 * p, rot = 90 * p, a = rot * Math.PI / 180;
+    const map = (x, y) => { const dx = x - P[0], dy = y - P[1]; return [tx + dx * Math.cos(a) - dy * Math.sin(a), ty + (dx * Math.sin(a) + dy * Math.cos(a)) * sy]; };
+    // strings: from the basket rim to the canopy edge, following the canopy as it falls
+    const rimY = (c.rim - c.bottom) * s, bw = c.bw * s, edgeY = (c.cy - c.bottom) * s;
+    let lines = '';
+    [0, .3, .7, 1].forEach((f, i) => {
+      const b = [(-.5 + [0, .35, .65, 1][i]) * bw * .92, rimY], q = map(P[0] + (f - .5) * cw * .98, edgeY);
+      lines += `<path d="M${b[0].toFixed(1)} ${b[1].toFixed(1)} L${q[0].toFixed(1)} ${q[1].toFixed(1)}" stroke="#c99a5b" stroke-width="${Math.max(1, s * 14).toFixed(2)}" stroke-linecap="round"/>`;
+    });
+    const canopy = `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(1 ${sy.toFixed(3)}) rotate(${rot.toFixed(1)}) translate(${(-P[0]).toFixed(2)} ${(-P[1]).toFixed(2)})">${band(c, s, 0, c.cb)}</g>`;
+    const strings = band(c, s, c.cb, c.rim - 40, `opacity="${Math.max(0, 1 - 3 * p).toFixed(2)}"`);
+    return `${strings}<g opacity="${Math.min(1, 3 * p).toFixed(2)}">${lines}</g>${canopy}${band(c, s, c.rim - 40, c.H)}${basketEggs(c, s, eggs)}${eggs ? front : ''}`;
   }
-  function rig(A, eggs, color) { return A < .5 ? `<g transform="translate(0 -11)"><use href="#obj-egg" x="-17" y="-22" width="34" height="44"/></g>` : canopy(A, color) + basket(eggs); }
-  function splat() {
-    return `<ellipse cx="0" cy="-2" rx="30" ry="7" fill="#fffaf0" stroke="#d9cfb8" stroke-width=".8"/><ellipse cx="2" cy="-4" rx="10" ry="5" fill="#f2b51f" stroke="#c98a0c" stroke-width=".8"/>
-      <path d="M-26 -8 l6 -10 l5 9 Z M18 -6 l9 -8 l2 10 Z M-8 -12 l4 -9 l5 8 Z" fill="url(#eggG)" stroke="#9a7450" stroke-width=".6"/>`;
+  /* what is dropped: origin = bottom centre of the payload */
+  function rig(A, eggs) { return A < .5 ? eggImg(0, -EGG_H, EGG_W) : chute(A, eggs); }
+  function splat(w) { w = w || 62; return `<image href="img/pc-egg-broken.webp" x="${(-w / 2).toFixed(1)}" y="${(-w * 645 / 980).toFixed(1)}" width="${w}" height="${(w * 645 / 980).toFixed(1)}"/>`; }
+  /* big-parachute landing picture (1100×248): origin = bottom centre of the basket; the basket is drawn as wide as in flight.
+     More eggs (play) peek out of the basket behind the picture's own egg. */
+  function landLarge(A, eggs) {
+    const { c, s } = chuteOf(A), bw = c.bw * s, w = bw / .1668, h = w * .2255;
+    const ew = bw * .5, extra = [[], [], [-.27], [-.27, .27]][eggs || 1].map(x => eggImg(x * bw, -.79 * h, ew)).join('');
+    return `${extra}<image href="img/pc-land-large.webp" x="${(-.1008 * w).toFixed(1)}" y="${(-.854 * h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`;
   }
+  /* small-parachute crash picture (1000×328): origin = the smashed egg, standing on the ground */
+  function crash(w) { const h = w * .328; return `<image href="img/pc-crash-small.webp" x="${(-w * .284).toFixed(1)}" y="${(-h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}"/>`; }
+  const tileBg =(w, h) => `<image href="img/pc-tilebg.webp" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  const fit = (A, h) => Math.min(1, h / chuteH(A)).toFixed(3);
+  /* control tiles: a field strip that stretches to any box (fillTile) + the whole parachute or egg in the middle */
   function mini(key) {
     const t = TESTS[key];
-    return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#dcebef"/><rect y="88" width="160" height="12" fill="#a9c98a"/>
-      <g transform="translate(80 ${key === 'none' ? 60 : 82}) scale(${key === 'none' ? 1.1 : .78})">${rig(t.A, 1, t.color)}</g></svg>`;
+    const body = key === 'none' ? eggImg(80, 40, 30) : `<g transform="translate(80 93) scale(${fit(t.A, 86)})">${rig(t.A, 1)}</g>`;
+    return `<svg viewBox="0 0 160 100" aria-hidden="true">${tileBg(160, 100)}${body}</svg>`;
   }
+  /* the user's card pictures for the prediction choices */
+  const card = k => `<svg viewBox="0 0 492 301" aria-hidden="true"><image href="img/pc-card-${k}.webp" width="492" height="301"/></svg>`;
   function art1() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#dcebef"/><rect y="84" width="160" height="12" fill="#a9c98a"/>
-      <g transform="translate(40 90) scale(.5)">${splat()}</g><text x="40" y="78" text-anchor="middle" font-size="9" fill="#9c4524">작은 낙하산</text>
-      <g transform="translate(112 84) scale(.6)">${canopy(4, '#d9822b')}${basket(1)}</g><text x="112" y="16" text-anchor="middle" font-size="9" fill="#3c5f30">큰 낙하산</text>
-      <path d="M40 22 V60" stroke="#9c4524" stroke-width="1.4" stroke-dasharray="2 3"/><path d="M36 54 L40 62 L44 54" fill="none" stroke="#9c4524" stroke-width="1.4"/></svg>`;
+    return `<svg viewBox="0 0 160 96" aria-hidden="true">${tileBg(160, 96)}
+      <g transform="translate(26 86)">${crash(72)}</g><text x="40" y="93" text-anchor="middle" font-size="8.5" fill="#9c4524">작은 낙하산</text>
+      <g transform="translate(112 84) scale(${fit(4, 72)})">${chute(4, 1)}</g><text x="112" y="93" text-anchor="middle" font-size="8.5" fill="#3c5f30">큰 낙하산</text>
+      <path d="M40 18 V54" stroke="#9c4524" stroke-width="1.4" stroke-dasharray="2 3"/><path d="M36 48 L40 56 L44 48" fill="none" stroke="#9c4524" stroke-width="1.4"/></svg>`;
   }
   function art2() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#dcebef"/><rect y="84" width="160" height="12" fill="#a9c98a"/>
-      <g transform="translate(44 80) scale(.62)">${canopy(2, '#3fa9d4')}${basket(1)}</g><g transform="translate(116 80) scale(.62)">${canopy(8, '#7c62ad')}${basket(3)}</g>
-      <text x="44" y="94" text-anchor="middle" font-size="8.5" fill="#3b3226">달걀 1개</text><text x="116" y="94" text-anchor="middle" font-size="8.5" fill="#3b3226">달걀 3개</text></svg>`;
+    return `<svg viewBox="0 0 160 96" aria-hidden="true">${tileBg(160, 96)}
+      <g transform="translate(44 82) scale(${fit(2, 62)})">${chute(2, 1)}</g><g transform="translate(116 82) scale(${fit(8, 74)})">${chute(8, 3)}</g>
+      <text x="44" y="93" text-anchor="middle" font-size="8.5" fill="#3b3226">달걀 1개</text><text x="116" y="93" text-anchor="middle" font-size="8.5" fill="#3b3226">달걀 3개</text></svg>`;
   }
 
+  /* stopwatch dial centre and the speed meter's scale (meter picture 384×784: slow end y695, fast end y125, dashed "breaks" line y478) */
+  const SW = { x: 821.9, y: 48.75, s: .23125 }, SWC = [SW.x + 200 * SW.s, SW.y + 211 * SW.s];
+  const MT = { x: 812.5, y: 188.75, s: .2875 }, PT = { x: 893.1, s: .26875 };
+  const ptrY = v => MT.y + (695 - Math.min(1, v / VMAX_METER) * 570) * MT.s - 38 * PT.s;
+
   const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="하늘 정원 전망 탑에서 낙하산을 단 달걀을 떨어뜨리는 장면">
-    <rect width="1000" height="560" fill="url(#skyE)"/>
-    <circle cx="560" cy="70" r="80" fill="url(#sunGlow)"/>
-    <g fill="#ffffff" stroke="#c8dae6" stroke-width=".8"><path d="M640 120 c0 -14 18 -20 28 -12 c6 -14 30 -14 36 2 c14 -4 24 8 18 18 c-2 4 -6 6 -12 6 h-62 c-10 0 -14 -8 -8 -14 Z" opacity=".9"/><path d="M420 160 c2 -12 18 -16 26 -8 c8 -12 28 -10 32 4 c12 0 18 12 10 18 h-62 c-8 0 -10 -10 -6 -14 Z" opacity=".8"/></g>
-    <path d="M0 350 C140 320 260 336 380 340 C520 344 640 312 780 320 C880 326 950 312 1000 316 L1000 420 L0 420 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-    <g id="pcTrees"></g>
-    <rect y="${GROUND}" width="1000" height="${560 - GROUND}" fill="#a9c98a"/><path d="M0 410 C200 430 400 456 1000 ${GROUND} H0 Z" fill="#b4d196"/>
-    <path d="M0 ${GROUND} H1000" stroke="#86a96a"/>
-    <g id="pcFlowers"></g>
-    <!-- stone landing yard -->
-    <path d="M${DX - 90} ${GROUND} L${DX - 70} ${GROUND - 8} H${DX + 70} L${DX + 90} ${GROUND} Z" fill="#c9c4b8" stroke="#8d8983" stroke-width=".8"/>
-    <path d="M${DX - 50} ${GROUND - 8} L${DX - 54} ${GROUND} M${DX - 10} ${GROUND - 8} V${GROUND} M${DX + 30} ${GROUND - 8} L${DX + 34} ${GROUND}" stroke="#8d8983" stroke-width=".7"/>
-    <!-- tower -->
-    <g stroke="#6e4a2b" stroke-width=".9">
-      <path d="M70 ${GROUND} L96 ${Y0 + 10} M210 ${GROUND} L184 ${Y0 + 10}" stroke="#7a5230" stroke-width="7" fill="none"/>
-      <path d="M86 400 L196 340 M90 340 L192 280 M94 280 L188 220 M98 220 L184 160 M196 400 L86 340 M192 340 L90 280 M188 280 L94 220 M184 220 L98 160" stroke="#8a6440" stroke-width="3" fill="none"/>
-      <rect x="80" y="${Y0 + 4}" width="${DX - 60}" height="10" fill="url(#wood)"/>
-      <path d="M80 ${Y0 + 4} V${Y0 - 22} M200 ${Y0 + 4} V${Y0 - 22} M80 ${Y0 - 20} H200" stroke="#7a5230" stroke-width="3" fill="none"/>
-      <path d="M${DX - 30} ${Y0 + 4} V${Y0 - 48} H${DX + 4}" stroke="#7a5230" stroke-width="4" fill="none"/>
-    </g>
-    <path d="M${DX} ${Y0 - 48} V${Y0 - 30}" stroke="#7a6a52" stroke-width="1"/>
-    <use href="#squirrel" x="200" y="${Y0 - 62}" width="64" height="64"/>
+    <image href="img/pc-bg.webp" x="0" y="-1.25" width="1000" height="562.5" preserveAspectRatio="none"/>
+    <image href="img/pc-tower.webp" x="94" y="68" width="240.8" height="420.5"/>
+    <image href="img/pc-mat.webp" x="251.5" y="467.1" width="156.2" height="33.2"/>
     <g id="pcBody"></g>
     <g id="pcFx"></g>
-    <!-- stopwatch -->
-    <g transform="translate(870 112)">
-      <rect x="-6" y="-66" width="12" height="10" rx="2" fill="#7f868d"/><circle r="56" fill="#fbfaf6" stroke="#5a5f64" stroke-width="3"/><g id="swTicks"></g>
-      <path id="swHand" d="M0 6 V-46" stroke="#c45f33" stroke-width="3" stroke-linecap="round"/><circle r="4" fill="#3b3226"/>
-      <text id="swTxt" y="28" text-anchor="middle" font-size="18" font-family="Jua, sans-serif" fill="#3b3226">0초</text>
-      <text y="80" text-anchor="middle" font-size="13" font-family="Jua, sans-serif" fill="#3b3226">초시계</text>
-    </g>
-    <!-- speed meter -->
-    <g transform="translate(830 220)">
-      <text x="40" y="0" text-anchor="middle" font-size="13" font-family="Jua, sans-serif" fill="#3b3226">내려오는 빠르기</text>
-      <rect x="0" y="12" width="80" height="200" rx="8" fill="#fbfaf6" stroke="#9c8a6a" stroke-width=".9"/>
-      <rect x="2" y="12" width="76" height="${(200 * (1 - SAFE / VMAX_METER)).toFixed(1)}" rx="7" fill="#f7d9d2"/>
-      <path d="M0 ${(12 + 200 * (1 - SAFE / VMAX_METER)).toFixed(1)} H80" stroke="#c45f33" stroke-width="1.6" stroke-dasharray="5 3"/>
-      <text x="40" y="${(8 + 200 * (1 - SAFE / VMAX_METER)).toFixed(1)}" text-anchor="middle" font-size="10" fill="#9c4524">이보다 빠르면 깨져요</text>
-      <rect id="spdBar" x="26" y="212" width="28" height="0" rx="4" fill="#3f86b8"/>
-      <text x="40" y="30" text-anchor="middle" font-size="10" fill="#6d604c">빨라요</text><text x="40" y="206" text-anchor="middle" font-size="10" fill="#6d604c">느려요</text>
-    </g>
+    <!-- stopwatch: dial picture + a hand picture that turns around the dial centre -->
+    <image href="img/pc-dial.webp" x="${SW.x}" y="${SW.y}" width="${400 * SW.s}" height="${440 * SW.s}"/>
+    <image id="swHand" href="img/pc-hand.webp" x="${SW.x}" y="${SW.y}" width="${400 * SW.s}" height="${440 * SW.s}"/>
+    <text id="swTxt" x="${SWC[0]}" y="173" text-anchor="middle" font-size="17" font-family="Jua, sans-serif" fill="#3b3226" stroke="#fffaf0" stroke-width="3" paint-order="stroke">초시계 0초</text>
+    <!-- speed meter picture and its pointer -->
+    <image href="img/pc-meter.webp" x="${MT.x}" y="${MT.y}" width="${384 * MT.s}" height="${784 * MT.s}"/>
+    <image id="spdPtr" href="img/pc-pointer.webp" x="${PT.x}" y="${ptrY(0).toFixed(1)}" width="${144 * PT.s}" height="${76 * PT.s}"/>
   </svg>`;
 
   const TEACHER = `
@@ -106,12 +121,12 @@
       { id: 'chute-size', no: 1, text: '낙하산이 클수록 천천히 내려와서 달걀이 깨지지 않아요.', art: art1 },
       { id: 'chute-load', no: 2, text: '짐이 무거울수록 더 큰 낙하산이 필요해요.', art: art2 }
     ],
-    thumb() { return art1().replace('<svg', '<svg class="xart"'); },
+    thumb() { return '<svg class="xart" viewBox="0 0 1600 900" aria-hidden="true"><image href="img/pc-thumb.webp" width="1600" height="900"/></svg>'; },
     unmount() { this._alive = false; },
     mount(root) {
       const self = this; self._alive = true;
       const alive = () => self._alive;
-      root.innerHTML = HH.expShell({ id: 'parachute', stage: STAGE, teacher: TEACHER, legend: '<svg viewBox="-17 -22 34 44" aria-hidden="true"><use href="#obj-egg" x="-17" y="-22" width="34" height="44"/></svg>모두 같은 높이에서 떨어뜨려요. 초시계로 걸린 시간을, 오른쪽 막대로 내려오는 빠르기를 봐요.' });
+      root.innerHTML = HH.expShell({ id: 'parachute', stage: STAGE, teacher: TEACHER, legend: '<svg viewBox="0 0 34 44" aria-hidden="true"><image href="img/pc-egg.webp" width="34" height="44"/></svg>모두 같은 높이에서 떨어뜨려요. 초시계로 걸린 시간을, 오른쪽 막대로 내려오는 빠르기를 봐요.' });
       const $ = s => root.querySelector(s);
       const ui = HH.ui(root), say = ui.say;
 
@@ -119,27 +134,16 @@
       function fresh() { Object.assign(st, { phase: 'intro', pred: null, test: 'none', results: {}, falling: false, size: 2, eggs: 1, missions: {}, lastSafe: null }); }
       fresh();
 
-      (function () {
-        const R = rng(83);
-        const t = $('#pcTrees'); [420, 500, 600, 700, 760, 960].forEach(x => HH.tree(t, x, 418, .7 + R() * .35));
-        const f = $('#pcFlowers');
-        for (let i = 0; i < 140; i++) { const x = R() * 1000, y = GROUND + 6 + R() * 80; if (Math.abs(x - DX) < 95 && y < GROUND + 10) continue; el('path', { d: `M${x.toFixed(1)} ${y.toFixed(1)} l${(R() * 2 - 1).toFixed(1)} -${(3 + R() * 4).toFixed(1)}`, stroke: '#7aa25e', 'stroke-width': .8 }, f); if (R() < .3) el('circle', { cx: x.toFixed(1), cy: (y - 6).toFixed(1), r: 1.8, fill: ['#f2c230', '#f3b6c6', '#fffaf0'][Math.floor(R() * 3)] }, f); }
-        const tk = $('#swTicks');
-        for (let s = 0; s < 6; s++) { const a = s / 6 * Math.PI * 2; el('path', { d: `M${(Math.sin(a) * 44).toFixed(1)} ${(-Math.cos(a) * 44).toFixed(1)} L${(Math.sin(a) * 52).toFixed(1)} ${(-Math.cos(a) * 52).toFixed(1)}`, stroke: '#3b3226', 'stroke-width': 2 }, tk); const tx = el('text', { x: (Math.sin(a) * 34).toFixed(1), y: (-Math.cos(a) * 34 + 4).toFixed(1), 'text-anchor': 'middle', 'font-size': 11, fill: '#6d604c' }, tk); tx.textContent = s; }
-      })();
-
       function current() {
-        if (st.phase === 'play') return { A: SIZES[st.size], m: st.eggs, color: ['#3fa9d4', '#3fa9d4', '#5aa64a', '#d9822b', '#e8574a', '#7c62ad'][st.size] };
-        const t = TESTS[st.test]; return { A: t.A, m: 1, color: t.color };
+        if (st.phase === 'play') return { A: SIZES[st.size], m: st.eggs };
+        const t = TESTS[st.test]; return { A: t.A, m: 1 };
       }
+      const handAt = t => $('#swHand').setAttribute('transform', `rotate(${(t / 6 * 360).toFixed(1)} ${SWC[0].toFixed(2)} ${SWC[1].toFixed(2)})`);
+      function setSpeed(v) { $('#spdPtr').setAttribute('y', ptrY(v).toFixed(1)); }
       function drawIdle() {
         const c = current();
-        $('#pcBody').innerHTML = `<g transform="translate(${DX} ${Y0 + (c.A < .5 ? -18 : 0)})">${rig(c.A, c.m, c.color)}</g>`;
-        $('#swHand').setAttribute('transform', 'rotate(0)'); $('#swTxt').textContent = '0초'; $('#spdBar').setAttribute('height', 0); $('#spdBar').setAttribute('y', 212);
-      }
-      function setSpeed(v) {
-        const h = Math.min(1, v / VMAX_METER) * 200;
-        const bar = $('#spdBar'); bar.setAttribute('height', h.toFixed(1)); bar.setAttribute('y', (212 - h).toFixed(1)); bar.setAttribute('fill', v > SAFE ? '#d4574a' : '#3f86b8');
+        $('#pcBody').innerHTML = `<g transform="translate(${DX} ${Y0})">${rig(c.A, c.m)}</g>`;
+        handAt(0); $('#swTxt').textContent = '초시계 0초'; setSpeed(0);
       }
       function drop() {
         if (st.falling) return; st.falling = true; renderControls();
@@ -151,23 +155,49 @@
           if (last === null) last = n; const dt = Math.min(.033, (n - last) / 1000); last = n; t += dt;
           v += (G - G * (v / term) * (v / term)) * dt; y += v * dt;
           const sway = chute ? Math.sin(t * 2.6) * 6 * Math.min(1, t) : 0, rot = chute ? Math.sin(t * 2.6) * 4 : t * 300;
-          const yy = Math.min(y, GROUND - 8);
-          $('#pcBody').innerHTML = `<g transform="translate(${(DX + sway).toFixed(1)} ${(yy - (chute ? 0 : 11)).toFixed(1)}) rotate(${rot.toFixed(1)})">${rig(c.A, c.m, c.color)}</g>`;
-          $('#swHand').setAttribute('transform', `rotate(${(t / 6 * 360).toFixed(1)})`); $('#swTxt').textContent = `${Math.floor(t)}초`;
+          const yy = Math.min(y, LAND);
+          // a parachute swings about its basket; a bare egg tumbles about its middle
+          $('#pcBody').innerHTML = chute ? `<g transform="translate(${(DX + sway).toFixed(1)} ${yy.toFixed(1)}) rotate(${rot.toFixed(1)})">${rig(c.A, c.m)}</g>`
+            : `<g transform="translate(${DX} ${(yy - EGG_H / 2).toFixed(1)}) rotate(${rot.toFixed(1)}) translate(0 ${EGG_H / 2})">${rig(c.A, c.m)}</g>`;
+          handAt(t); $('#swTxt').textContent = `초시계 ${Math.floor(t)}초`;
           setSpeed(v);
-          if (y < GROUND - 8) requestAnimationFrame(f); else landed(t, v, c);
+          if (y < LAND) requestAnimationFrame(f); else landed(t, v, c);
         })(performance.now());
       }
       function landed(t, v, c) {
         st.falling = false;
         const safe = v <= SAFE, secs = Math.max(1, Math.round(t));
-        $('#swTxt').textContent = `약 ${secs}초`;
-        if (safe) {
-          $('#pcBody').innerHTML = `<g transform="translate(${DX} ${GROUND - 8})">${c.A >= .5 ? deflated(c.A, c.color) : ''}${basket(c.m)}</g>`;
-          HH.stars($('#pcFx'), DX, GROUND - 30);
-        } else {
-          $('#pcBody').innerHTML = c.A >= .5 ? `<g transform="translate(${DX} ${GROUND - 8})">${deflated(c.A, c.color)}<path d="M-17 -20 H17 L13 0 H-13 Z" fill="#c9a06a" stroke="#6e4a2b" stroke-width=".9" transform="rotate(12)"/></g><g transform="translate(${DX + 4} ${GROUND - 6})">${splat()}</g>` : `<g transform="translate(${DX} ${GROUND - 6})">${splat()}</g>`;
-        }
+        $('#swTxt').textContent = `초시계 약 ${secs}초`;
+        const brokenEgg = safe ? '' : `<g transform="translate(${DX} ${LAND + 3})">${splat(c.A >= .5 ? 70 : 62)}</g>`;
+        if (!safe && c.A >= .5 && c.A < 2.5) {
+          // small (green) parachute crash: the user's picture of the tipped basket, smashed egg and collapsed canopy
+          const t0 = performance.now();
+          (function pop(n) {
+            if (!alive()) return;
+            const k = Math.min(1, (n - t0) / 320), sy = 1.25 - .25 * (1 - Math.pow(1 - k, 3)) - .1 * Math.sin(k * Math.PI);
+            $('#pcBody').innerHTML = `<g transform="translate(${DX} ${LAND + 8}) scale(${(2 - sy).toFixed(3)} ${sy.toFixed(3)})">${crash(150)}</g>`;
+            if (k < 1) requestAnimationFrame(pop);
+          })(t0);
+        } else if (safe && c.A >= 2.5) {
+          // big (orange) parachute lands safely: the user's picture of the upright basket with the canopy lying beside it
+          const t0 = performance.now(), land = landLarge(c.A, c.m);
+          (function pop(n) {
+            if (!alive()) return;
+            const k = Math.min(1, (n - t0) / 320), sy = 1.12 - .12 * (1 - Math.pow(1 - k, 3)) - .06 * Math.sin(k * Math.PI);
+            $('#pcBody').innerHTML = `<g transform="translate(${DX} ${LAND + 2}) scale(${(2 - sy).toFixed(3)} ${sy.toFixed(3)})">${land}</g>`;
+            if (k < 1) requestAnimationFrame(pop);
+          })(t0);
+        } else if (c.A >= .5) {
+          // the canopy sinks and folds down onto the ground beside the basket (safe: eggs still in the basket; broken: the egg lies smashed in front)
+          const t0 = performance.now();
+          (function sink(n) {
+            if (!alive()) return;
+            const k = Math.min(1, (n - t0) / 750), p = 1 - Math.pow(1 - k, 2);
+            $('#pcBody').innerHTML = `<g transform="translate(${DX} ${LAND})">${chute(c.A, safe ? c.m : 0, p)}</g>` + brokenEgg;
+            if (k < 1) requestAnimationFrame(sink);
+          })(t0);
+        } else $('#pcBody').innerHTML = brokenEgg;
+        if (safe) HH.stars($('#pcFx'), DX, LAND - 30);
         if (st.phase === 'test') {
           st.results[st.test] = { secs, safe };
           const done = TKEYS.every(k => st.results[k]);
@@ -204,7 +234,7 @@
           side.innerHTML = `<p class="lab">어떻게 됐을까?</p>${resultTable()}${TKEYS.every(k => st.results[k]) ? '<button type="button" class="btn primary wide glow" data-act="discover">발견하기</button>' : ''}`;
         } else if (st.phase === 'play') {
           c.innerHTML = `<label class="lab" for="sizeR">낙하산 크기</label><div class="slide"><span>작게</span><input type="range" id="sizeR" min="0" max="5" step="1" value="${st.size}" ${st.falling ? 'disabled' : ''}><span>크게</span></div>
-            <p class="lab">배달할 달걀</p><div class="angles">${[1, 2, 3].map(n => `<button type="button" class="ang ${st.eggs === n ? 'on' : ''}" data-eggs="${n}" style="--c:#d9822b" ${st.falling ? 'disabled' : ''} aria-pressed="${st.eggs === n}"><svg viewBox="-24 -26 48 30" style="max-width:56px" aria-hidden="true">${basket(n)}</svg><span>${n}개</span></button>`).join('')}</div>
+            <p class="lab">배달할 달걀</p><div class="angles">${[1, 2, 3].map(n => `<button type="button" class="ang ${st.eggs === n ? 'on' : ''}" data-eggs="${n}" style="--c:#d9822b" ${st.falling ? 'disabled' : ''} aria-pressed="${st.eggs === n}"><svg viewBox="-27 -24 54 26" style="max-width:${30 + n * 12}px" aria-hidden="true">${[...Array(n)].map((_, i) => eggImg((i - (n - 1) / 2) * 17, -22, 16)).join('')}</svg><span>${n}개</span></button>`).join('')}</div>
             <div class="row"><span></span><button type="button" class="throw" id="dropBtn" ${st.falling ? 'disabled' : ''}>떨어뜨리기!</button></div>`;
           side.innerHTML = `<p class="lab">달걀 배달 미션</p><ul style="list-style:none;margin:0;padding:0;display:grid;gap:6px">${MISSIONS.map(m => `<li style="display:flex;gap:8px;align-items:center;font-size:15px"><span style="flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid ${st.missions[m.id] ? '#4f7a3f' : '#c9b48a'};background:${st.missions[m.id] ? '#4f7a3f' : '#fff'};color:#fff;display:grid;place-items:center;font-size:14px">${st.missions[m.id] ? '✓' : ''}</span>${m.text}</li>`).join('')}</ul>`;
         } else {
@@ -216,21 +246,20 @@
 
       function intro() {
         ui.show(`<div class="ov-card center">
-          <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="-70 -150 140 154" aria-hidden="true">${canopy(4, '#d9822b')}${basket(1)}</svg></div>
+          <div class="chars">${HH.OWL_SVG}<img class="plane-intro" src="img/pc-chute-large.webp" alt="" width="440" height="401"></div>
           <p class="eyebrow">하늘 정원 · 공기의 힘</p><h2>달걀 낙하산</h2>
           <p class="lead">높은 전망 탑에서 달걀을 떨어뜨리면 깨질까?<br>낙하산을 달면 어떻게 될까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
       }
       function predict() {
         setPhase('predict');
-        const eq = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#dcebef"/><rect y="88" width="160" height="12" fill="#a9c98a"/><g transform="translate(46 80) scale(.5)">${canopy(1, '#2f8f86')}${basket(1)}</g><g transform="translate(114 80) scale(.5)">${canopy(4, '#d9822b')}${basket(1)}</g><text x="80" y="58" text-anchor="middle" font-size="22" font-family="Jua, sans-serif" fill="#3b3226">=</text></svg>`;
         ui.show(`<div class="ov-card">
           ${HH.talk('owl', '같은 높이에서 떨어뜨리면 <b>큰 낙하산</b>과 <b>작은 낙하산</b> 중 어느 쪽이 <b>더 천천히</b> 내려올까?')}
           ${HH.talk('squirrel', '작은 낙하산이 더 가벼우니까 더 천천히 내려올 거야!')}
           <div class="picks">
-            <button type="button" class="pick" data-pick="big">${mini('big')}<span>큰 낙하산</span></button>
-            <button type="button" class="pick" data-pick="small">${mini('small')}<span>작은 낙하산</span></button>
-            <button type="button" class="pick" data-pick="same">${eq}<span>똑같아요</span></button>
+            <button type="button" class="pick" data-pick="big">${card('big')}<span>큰 낙하산</span></button>
+            <button type="button" class="pick" data-pick="small">${card('small')}<span>작은 낙하산</span></button>
+            <button type="button" class="pick" data-pick="same">${card('same')}<span>똑같아요</span></button>
           </div></div>`);
       }
       function discover() {

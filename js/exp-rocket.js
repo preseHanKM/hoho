@@ -12,46 +12,60 @@
     while (t < 6) { if (t < T) v += (THR - DRAG * v) * dt; else v = Math.max(0, v - (FRIC + DRAG * v) * dt); x += v * dt; t += dt; if (t > T && v === 0) break; }
     return x;
   }
-  /* balloon on its straw; nozzle points left (-1), right (1) or down (0) */
-  function balloonSVG(size, noz, color) {
-    const rx = 18 + size * 6, ry = 14 + size * 4.5, c = color || '#e0453a';
-    const rot = noz === 1 ? 0 : noz === -1 ? 180 : 90;
-    return `<rect x="-24" y="-5" width="48" height="8" rx="4" fill="#f3f0e6" stroke="#a89f8e" stroke-width=".8"/>
-      <path d="M-14 0 V12 M14 0 V12" stroke="#d9cfb8" stroke-width="5" opacity=".9"/>
-      <g transform="translate(0 ${12 + ry}) rotate(${rot})">
-        <ellipse cx="0" cy="0" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="${c}" stroke="#5a2a20" stroke-width=".9" opacity=".95"/>
-        <ellipse cx="${(-rx * .3).toFixed(1)}" cy="${(-ry * .4).toFixed(1)}" rx="${(rx * .25).toFixed(1)}" ry="${(ry * .2).toFixed(1)}" fill="#fff" opacity=".45"/>
-        <path d="M${(rx - 1).toFixed(1)} -4 L${(rx + 8).toFixed(1)} -6 L${(rx + 8).toFixed(1)} 6 L${(rx - 1).toFixed(1)} 4 Z" fill="${c}" stroke="#5a2a20" stroke-width=".8"/>
-      </g>`;
+  /* the user's balloon pictures (nozzle on the left): full → half → wrinkly → empty; w/h = source size, ny = nozzle height */
+  const BAL = [{ w: 495, h: 403, ny: .52 }, { w: 461, h: 283, ny: .51 }, { w: 399, h: 193, ny: .52 }, { w: 453, h: 109, ny: .5 }];
+  const BT = 12;   // balloon top, below the straw on the string
+  /* fill = how full it still is (1 = as pumped, 0 = empty), size = pumps (sets how big it is) */
+  function balGeom(size, fill) {
+    const i = fill > .62 ? 0 : fill > .36 ? 1 : fill > .14 ? 2 : 3, b = BAL[i];
+    const W = 30 + size * 14, H = W * b.h / b.w;
+    return { i, W, H, L: -.574 * W, ny: b.ny * H };
   }
+  /* where the air comes out (relative to the straw centre) */
+  function nozzlePt(size, fill, noz) {
+    const g = balGeom(size, fill);
+    if (noz === 0) return { x: 0, y: BT + g.W };
+    return { x: noz === 1 ? -g.L : g.L, y: BT + g.ny };
+  }
+  /* balloon on its straw; nozzle points left (-1), right (1) or down (0) */
+  function balloonSVG(size, noz, fill) {
+    const g = balGeom(size, fill == null ? 1 : fill);
+    const img = (x, y) => `<image href="img/rk-balloon-${g.i + 1}.webp" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${g.W.toFixed(1)}" height="${g.H.toFixed(1)}"/>`;
+    const body = noz === 0 ? `<g transform="translate(0 ${(BT + .426 * g.W).toFixed(1)}) rotate(-90)">${img(g.L, -g.H / 2)}</g>`
+      : `<g transform="translate(0 ${BT}) scale(${noz === 1 ? -1 : 1} 1)">${img(g.L, 0)}</g>`;
+    const tape = x => `<rect x="${x - 4.5}" y="-2" width="9" height="${BT + 6}" rx="2" fill="#fbf4de" stroke="#e1d3ac" stroke-width=".6" opacity=".82"/>`;
+    return `${body}<rect x="-32" y="-4.5" width="64" height="9" rx="4.5" fill="url(#rkStraw)" stroke="#dcc894" stroke-width=".7"/>${tape(-17)}${tape(17)}`;
+  }
+  const STRAW_DEF = `<defs><linearGradient id="rkStraw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbef"/><stop offset=".6" stop-color="#f6ebcc"/><stop offset="1" stop-color="#e8d6a6"/></linearGradient></defs>`;
+  /* small pictures: sky-blue box (stretches to the tile) + string + balloon */
+  const skyBox = (w, h, lines) => `${STRAW_DEF}<rect width="${w}" height="${h}" fill="#c9ecfa"/>${lines.map(y => `<rect y="${y - .6}" width="${w}" height="1.2" fill="#6f6658"/>`).join('')}`;
   function mini(noz, n) {
-    const arrow = noz === 0 ? '' : `<path d="M${80 - noz * 46} 70 H${80 - noz * 66}" stroke="#7fa3b2" stroke-width="2" stroke-dasharray="3 3"/>`;
-    return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#dcebef"/><path d="M6 30 H154" stroke="#7a6a52" stroke-width="1.2"/>
-      <g transform="translate(80 30) scale(.8)">${balloonSVG(n || 2, noz, '#e0453a')}</g>${noz === 0 ? '<path d="M80 86 v10" stroke="#7fa3b2" stroke-width="2" stroke-dasharray="3 3"/>' : ''}</svg>`;
+    return `<svg viewBox="0 0 160 100" aria-hidden="true">${skyBox(160, 100, [17])}
+      <g transform="translate(${noz === 0 ? 80 : 80 + noz * 4} 17) scale(.96)">${balloonSVG(n || 3, noz)}</g></svg>`;
   }
   function art1() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#dcebef"/><path d="M6 26 H154" stroke="#7a6a52" stroke-width="1.2"/>
-      <g transform="translate(96 26) scale(.7)">${balloonSVG(2, -1, '#e0453a')}</g>
-      <path d="M58 58 q-8 -4 -16 0 q-8 4 -16 0" fill="none" stroke="#7fa3b2" stroke-width="2"/><text x="40" y="76" text-anchor="middle" font-size="8.5" fill="#3b3226">공기는 왼쪽</text>
-      <path d="M118 52 H148" stroke="#c45f33" stroke-width="2.4"/><path d="M142 46 L150 52 L142 58" fill="none" stroke="#c45f33" stroke-width="2.4"/><text x="132" y="76" text-anchor="middle" font-size="8.5" fill="#c45f33">풍선은 오른쪽</text></svg>`;
+    return `<svg viewBox="0 0 160 96" aria-hidden="true">${skyBox(160, 96, [22])}
+      <g transform="translate(84 22) scale(.7)">${balloonSVG(3, -1)}</g>
+      <path d="M44 50 q-6 -4 -12 0 q-6 4 -12 0" fill="none" stroke="#5f9bb5" stroke-width="2"/><text x="32" y="78" text-anchor="middle" font-size="8.5" fill="#2f6f84">공기는 왼쪽</text>
+      <path d="M118 52 H146" stroke="#c45f33" stroke-width="2.4"/><path d="M140 46 L148 52 L140 58" fill="none" stroke="#c45f33" stroke-width="2.4"/><text x="132" y="78" text-anchor="middle" font-size="8.5" fill="#c45f33">풍선은 오른쪽</text></svg>`;
   }
   function art2() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#dcebef"/><path d="M6 20 H154 M6 60 H154" stroke="#7a6a52" stroke-width="1"/>
-      <g transform="translate(30 20) scale(.45)">${balloonSVG(1, -1, '#3fa9d4')}</g><path d="M46 40 H70" stroke="#3fa9d4" stroke-width="2" stroke-dasharray="2 3"/>
-      <g transform="translate(30 60) scale(.45)">${balloonSVG(5, -1, '#e0453a')}</g><path d="M50 82 H150" stroke="#e0453a" stroke-width="2.4" stroke-dasharray="2 3"/></svg>`;
+    return `<svg viewBox="0 0 160 96" aria-hidden="true">${skyBox(160, 96, [14, 54])}
+      <g transform="translate(30 14) scale(.45)">${balloonSVG(1, -1)}</g><path d="M46 34 H70" stroke="#3fa9d4" stroke-width="2" stroke-dasharray="2 3"/>
+      <g transform="translate(36 54) scale(.45)">${balloonSVG(5, -1)}</g><path d="M66 78 H152" stroke="#e0453a" stroke-width="2.4" stroke-dasharray="2 3"/></svg>`;
   }
+  /* the user's pump, flag and pole pictures */
+  const PUMP = { w: 866, h: 1054 }, FLAG = { w: 449, h: 887, px: .085 }, POLE = { w: 124, h: 1866, cx: 61, clipY: 162, s: .1232 };
+  const poleImg = () => `<image href="img/rk-pole.webp" x="${(-POLE.cx * POLE.s).toFixed(1)}" y="${(SY - POLE.clipY * POLE.s).toFixed(1)}" width="${(POLE.w * POLE.s).toFixed(1)}" height="${(POLE.h * POLE.s).toFixed(1)}"/>`;
 
   const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="하늘 정원에서 줄에 매단 빨대와 풍선으로 풍선 로켓을 날리는 장면">
-    <rect width="1000" height="560" fill="url(#skyE)"/>
-    <circle cx="140" cy="70" r="80" fill="url(#sunGlow)"/>
-    <g fill="#fff" stroke="#c8dae6" stroke-width=".8"><path d="M560 90 c0 -14 18 -20 28 -12 c6 -14 30 -14 36 2 c14 -4 24 8 18 18 c-2 4 -6 6 -12 6 h-62 c-10 0 -14 -8 -8 -14 Z" opacity=".9"/></g>
-    <path d="M0 330 C140 300 260 316 380 320 C520 324 640 292 780 300 C880 306 950 292 1000 296 L1000 400 L0 400 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-    <rect y="390" width="1000" height="170" fill="#a9c98a"/><g id="rkFlowers"></g>
-    <g id="rkTrees"></g>
-    <!-- string between a tree and a pole -->
-    <g transform="translate(50 400)"><rect x="-8" y="-230" width="16" height="230" fill="url(#barkG)" stroke="#4e3420" stroke-width=".8"/>${[[-20, -246, 30], [16, -252, 32], [0, -280, 34], [-10, -264, 26]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#treeG)" stroke="#557d40" stroke-width=".6"/>`).join('')}</g>
-    <path d="M950 400 V${SY - 20}" stroke="#7d8a92" stroke-width="6"/><circle cx="950" cy="${SY - 22}" r="6" fill="#d9a23a"/>
-    <path d="M${SL - 20} ${SY} H950" stroke="#7a6a52" stroke-width="1.4"/>
+    ${STRAW_DEF}
+    <image href="img/rk-bg.webp" x="0" y="-1.25" width="1000" height="562.5" preserveAspectRatio="none"/>
+    <!-- string between two poles -->
+    <g transform="translate(40 0)">${poleImg()}</g>
+    <g transform="translate(960 0) scale(-1 1)">${poleImg()}</g>
+    <path d="M46 ${SY} H954" stroke="#6f6658" stroke-width="1.6"/>
+    <g id="rkPump"></g>
     <g id="rkRuler"></g>
     <g id="rkTarget"></g>
     <g id="rkMarks"></g>
@@ -72,7 +86,7 @@
       { id: 'rocket-dir', no: 1, text: '풍선은 공기가 나가는 쪽과 반대쪽으로 날아가요.', art: art1 },
       { id: 'rocket-air', no: 2, text: '바람을 많이 넣을수록 풍선 로켓이 더 멀리 날아가요.', art: art2 }
     ],
-    thumb() { return mini(-1, 3).replace('<svg', '<svg class="xart"'); },
+    thumb() { return '<svg class="xart" viewBox="0 0 640 400" aria-hidden="true"><image href="img/rk-intro.webp" width="640" height="400"/></svg>'; },
     unmount() { this._alive = false; },
     mount(root) {
       const self = this; self._alive = true;
@@ -84,11 +98,6 @@
       function fresh() { Object.assign(st, { phase: 'intro', pred: null, test: 'left', pumps: 3, results: {}, flying: false, target: null, hits: 0, tried: {} }); }
       fresh();
 
-      (function () {
-        const R = rng(59);
-        const f = $('#rkFlowers'); for (let i = 0; i < 160; i++) { const x = R() * 1000, y = 396 + R() * 160; el('path', { d: `M${x.toFixed(1)} ${y.toFixed(1)} l${(R() * 2 - 1).toFixed(1)} -${(3 + R() * 4).toFixed(1)}`, stroke: '#7aa25e', 'stroke-width': .8 }, f); if (R() < .3) el('circle', { cx: x.toFixed(1), cy: (y - 6).toFixed(1), r: 1.8, fill: ['#f2c230', '#f3b6c6', '#fffaf0'][Math.floor(R() * 3)] }, f); }
-        const t = $('#rkTrees'); [380, 460, 720, 820].forEach(x => HH.tree(t, x, 396, .7 + R() * .3));
-      })();
       const startX = () => st.phase === 'play' ? 130 : 510;
       function ruler() {
         const g = $('#rkRuler'), x0 = startX(); let s = '';
@@ -97,15 +106,19 @@
         g.innerHTML = s;
       }
       function nozzle() { return st.phase === 'play' ? -1 : TESTS[st.test].dir; }
-      function color() { return st.phase === 'play' ? COLORS[st.pumps - 1] : '#e0453a'; }
-      function place(x, size, lift) { $('#rkBalloon').innerHTML = `<g transform="translate(${x.toFixed(1)} ${(SY - 1 - (lift || 0)).toFixed(1)})">${balloonSVG(size, nozzle(), color())}</g>`; }
-      function idle() { ruler(); place(startX(), st.phase === 'play' ? st.pumps : 3); }
+      function place(x, size, lift, fill) { $('#rkBalloon').innerHTML = `<g transform="translate(${x.toFixed(1)} ${(SY - (lift || 0)).toFixed(1)})">${balloonSVG(size, nozzle(), fill)}</g>`; }
+      /* the pump stands on the grass beside the start while the balloon is being filled */
+      function pump(show) {
+        const h = 92, w = h * PUMP.w / PUMP.h, x = startX() - (st.phase === 'play' ? 30 : 120);
+        $('#rkPump').innerHTML = show ? `<image href="img/rk-pump.webp" x="${(x - w / 2).toFixed(1)}" y="${(470 - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h}"/>` : '';
+      }
+      function idle() { ruler(); pump(true); place(startX(), st.phase === 'play' ? st.pumps : 3); }
 
       function launch() {
         if (st.flying) return; st.flying = true; renderControls();
         const n = st.phase === 'play' ? st.pumps : 3, noz = nozzle(), dir = -noz, T = n * .3, x0 = startX();
         let v = 0, x = 0, t = 0, last = null, puffT = 0;
-        const puffs = $('#rkPuffs'); puffs.innerHTML = '';
+        const puffs = $('#rkPuffs'); puffs.innerHTML = ''; pump(false);
         (function f(now) {
           if (!alive()) return;
           if (last === null) last = now; const dt = Math.min(.033, (now - last) / 1000); last = now; t += dt;
@@ -113,15 +126,16 @@
             if (t < T) v += (THR - DRAG * v) * dt; else v = Math.max(0, v - (FRIC + DRAG * v) * dt);
             x += v * dt;
           }
-          const size = Math.max(.4, n * (1 - Math.min(1, t / T)));
+          // the balloon keeps its size but goes from full to empty as the air rushes out
+          const fill = Math.max(0, 1 - Math.min(1, t / T)), size = n;
           const lift = noz === 0 && t < T ? Math.sin(t * 30) * 2 + 6 : 0;
           const bx = Math.max(SL + 30, Math.min(SR - 30, x0 + dir * x));
-          place(bx, size, lift);
+          place(bx, size, lift, fill);
           // little air puffs out of the nozzle
           puffT += dt;
           if (t < T && puffT > .05) {
-            puffT = 0; const ry = 14 + size * 4.5, rx = 18 + size * 6;
-            const px = noz === 0 ? bx : bx + noz * (rx + 12), py = noz === 0 ? SY + 12 + ry * 2 + 10 : SY + 12 + ry;
+            puffT = 0; const np = nozzlePt(size, fill, noz);
+            const px = bx + np.x + noz * 4, py = SY - lift + np.y + (noz === 0 ? 4 : 0);
             const c = el('circle', { cx: px, cy: py, r: 3, fill: '#e9f6fd', stroke: '#9fc6dc', 'stroke-width': .8 }, puffs);
             const vx = noz * 80, vy = noz === 0 ? 80 : (Math.random() - .5) * 20, t1 = performance.now();
             (function p(nn) { if (!alive()) return; const k = (nn - t1) / 600; c.setAttribute('cx', (px + vx * k).toFixed(1)); c.setAttribute('cy', (py + vy * k).toFixed(1)); c.setAttribute('r', (3 + 6 * k).toFixed(1)); c.setAttribute('opacity', Math.max(0, 1 - k).toFixed(2)); if (k < 1) requestAnimationFrame(p); else c.remove(); })(t1);
@@ -159,7 +173,8 @@
         const ds = [1, 2, 3, 4, 5].map(simulate).filter(d => d > 40);
         st.target = ds[Math.floor(Math.random() * ds.length)];
         const x = startX() + st.target;
-        $('#rkTarget').innerHTML = `<g transform="translate(${x.toFixed(1)} ${SY})"><path d="M0 0 V-46" stroke="#6e5a40" stroke-width="1.6"/><path d="M0 -46 L26 -38 L0 -30 Z" fill="#d9483b" stroke="#8a2c22" stroke-width=".7"/><path d="M-25 -4 V4 M25 -4 V4" stroke="#d9483b" stroke-width="2"/></g>`;
+        const fh = 58, fw = fh * FLAG.w / FLAG.h;
+        $('#rkTarget').innerHTML = `<g transform="translate(${x.toFixed(1)} ${SY})"><image href="img/rk-flag.webp" x="${(-FLAG.px * fw).toFixed(1)}" y="${-fh}" width="${fw.toFixed(1)}" height="${fh}"/><path d="M-25 -5 V5 M25 -5 V5" stroke="#d9483b" stroke-width="2.4" stroke-linecap="round"/></g>`;
       }
       function table() {
         return `<table class="mtable"><thead><tr><th>풍선 입구</th><th>풍선이 간 쪽</th></tr></thead><tbody>${TK.map(k => { const r = st.results[k]; return `<tr><td><span style="display:block;width:70px">${mini(TESTS[k].dir)}</span><span style="font-size:13px">${TESTS[k].name}</span>${st.pred && k === 'left' ? '' : ''}</td><td>${r ? (r.dir === 0 ? '<span style="font-family:var(--display);font-size:18px">제자리 (위로 들썩)</span>' : `<span style="font-family:var(--display);font-size:22px;color:${TESTS[k].color}">${r.dir > 0 ? '오른쪽 →' : '← 왼쪽'}</span><br><span style="font-size:13px">발자국 ${r.paws}개</span>`) : '<span class="wait">?</span>'}</td></tr>`; }).join('')}</tbody></table>`;
@@ -171,7 +186,7 @@
             <div class="row"><span class="lock"><svg viewBox="0 0 16 18" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2" fill="#c9b48a" stroke="#7a6a4a" stroke-width=".8"/><path d="M4.5 8 V5.5 a3.5 3.5 0 0 1 7 0 V8" fill="none" stroke="#7a6a4a" stroke-width="1.4"/></svg>바람은 3번씩 똑같이</span><button type="button" class="throw" id="goBtn" ${st.flying ? 'disabled' : ''}>손 놓기!</button></div>`;
           side.innerHTML = `<p class="lab">풍선은 어디로 갔을까?</p>${table()}${TK.every(k => st.results[k]) ? '<button type="button" class="btn primary wide glow" data-act="discover">발견하기</button>' : ''}`;
         } else if (st.phase === 'play') {
-          c.innerHTML = `<p class="lab">바람을 몇 번 넣을까?</p><div class="angles" style="grid-template-columns:repeat(5,1fr)">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="ang ${st.pumps === n ? 'on' : ''}" data-pumps="${n}" style="--c:${COLORS[n - 1]};padding:6px 2px" ${st.flying ? 'disabled' : ''} aria-pressed="${st.pumps === n}"><svg viewBox="-50 -10 100 70" style="max-width:52px" aria-hidden="true"><g transform="scale(.8)">${balloonSVG(n, -1, COLORS[n - 1])}</g></svg><span>${n}번</span></button>`).join('')}</div>
+          c.innerHTML = `<p class="lab">바람을 몇 번 넣을까?</p><div class="angles" style="grid-template-columns:repeat(5,1fr)">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="ang ${st.pumps === n ? 'on' : ''}" data-pumps="${n}" style="--c:${COLORS[n - 1]};padding:6px 2px" ${st.flying ? 'disabled' : ''} aria-pressed="${st.pumps === n}"><svg viewBox="-56 -8 112 84" style="max-width:56px" aria-hidden="true">${STRAW_DEF}<g transform="scale(.8)">${balloonSVG(n, -1)}</g></svg><span>${n}번</span></button>`).join('')}</div>
             <div class="row"><span></span><button type="button" class="throw" id="goBtn" ${st.flying ? 'disabled' : ''}>손 놓기!</button></div>`;
           side.innerHTML = `<p class="score" style="margin-top:0">깃발 맞히기 <b>${st.hits}</b>번</p><p style="margin:8px 0 0;font-size:14px;color:var(--ink-soft)">풍선 로켓을 빨간 깃발 사이에 멈추게 해 봐요. 바람 양을 여러 가지로 바꿔 보면 발견이 있어요.</p>`;
         } else {
@@ -181,19 +196,19 @@
       }
       function setPhase(p) { st.phase = p; HH.setSteps(root, p); idle(); renderControls(); }
       function intro() {
-        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 160 100" aria-hidden="true">${mini(-1, 4).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div>
+        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<img class="plane-intro" src="img/rk-intro.webp" alt="" width="640" height="400"></div>
           <p class="eyebrow">하늘 정원 · 공기의 힘</p><h2>풍선 로켓</h2><p class="lead">줄에 빨대를 끼우고 풍선을 붙였어.<br>손을 놓으면 풍선 로켓은 어디로 날아갈까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
       }
       function predict() {
         setPhase('predict');
-        const pic = (lbl, arrow) => `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#dcebef"/><path d="M6 30 H154" stroke="#7a6a52" stroke-width="1.2"/><g transform="translate(80 30) scale(.8)">${balloonSVG(2, -1, '#e0453a')}</g>${arrow}</svg>`;
+        const pic = k => `<svg viewBox="0 0 640 400" aria-hidden="true"><image href="img/rk-card-${k}.webp?v=2" width="640" height="400"/></svg>`;
         ui.show(`<div class="ov-card">${HH.talk('owl', '풍선 입구가 <b>왼쪽</b>을 보고 있어. 손을 놓으면 풍선은 <b>어느 쪽</b>으로 갈까?')}
           ${HH.talk('squirrel', '바람이 나가는 쪽으로 따라갈 거야! 왼쪽!')}
           <div class="picks">
-            <button type="button" class="pick" data-pick="left">${pic('', '<path d="M60 90 H20" stroke="#2f8f86" stroke-width="3"/><path d="M28 84 L18 90 L28 96" fill="none" stroke="#2f8f86" stroke-width="3"/>')}<span>왼쪽으로</span></button>
-            <button type="button" class="pick" data-pick="right">${pic('', '<path d="M100 90 H140" stroke="#d9822b" stroke-width="3"/><path d="M132 84 L142 90 L132 96" fill="none" stroke="#d9822b" stroke-width="3"/>')}<span>오른쪽으로</span></button>
-            <button type="button" class="pick" data-pick="stay">${pic('', '<circle cx="80" cy="92" r="5" fill="#7c62ad"/>')}<span>제자리에</span></button>
+            <button type="button" class="pick" data-pick="left">${pic('left')}<span>왼쪽으로</span></button>
+            <button type="button" class="pick" data-pick="right">${pic('right')}<span>오른쪽으로</span></button>
+            <button type="button" class="pick" data-pick="stay">${pic('stay')}<span>제자리에</span></button>
           </div></div>`);
       }
       function discover() {

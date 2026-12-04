@@ -3,7 +3,7 @@
   const { el, rng, josa } = HH;
   /* stage = the playground picture: field image widened to 1250 wide, swing frame (1672×941) drawn at 1000 wide in the middle */
   const VW = 1250, VH = 563, FX = 125, FK = 1000 / 1672;
-  const PY = 122 * FK, GY = 505, GRAV = 3032, TH0 = 24, DUR = 10, CX = FX + 500;
+  const PY = 122 * FK, BAR_BOT = 158 * FK, GY = 505, GRAV = 3032, TH0 = 24, DUR = 10, CX = FX + 500;
   const SW = { x: 1131, y: 150, w: 112 }, SWK = 112 / 1261, FACE = { x: SW.x + 610 * SWK, y: SW.y + 732 * SWK, r: 372 * SWK };
   const LENS = { short: { name: '짧은 줄', L: 120, color: '#2f8f86' }, mid: { name: '보통 줄', L: 220, color: '#d9822b' }, long: { name: '긴 줄', L: 330, color: '#7c62ad' } };
   const LK = ['short', 'mid', 'long'];
@@ -27,6 +27,13 @@
   /* the swinging rabbit picture (1205×1306) holds two rope pieces 629 apart (x 271 and 900); drawn at RK they sit
      exactly on the swing ropes, which hang H either side of the middle; the seat is scaled so its holes match */
   const RK = .108, H = 629 * RK / 2, SK = H / 46;
+  /* where each rider picture sits (cx = its middle, base = the row that sits on the seat, k = scale) and where its hands are */
+  function riderPic(rider) {
+    return (rider || 'rabbit') === 'rabbit'
+      /* head = the ears and face, which always stay in front of the ropes (cut around the picture's own rope pieces at x 250–293 and 878–921 from y 505) */
+      ? { src: 'img/rabbit-swing.webp', cx: 585.5, base: 1248, k: RK, hands: [[205, 688, 120, 135], [850, 690, 128, 135]], head: '0,0 1205,0 1205,498 874,498 874,790 300,790 300,498 0,498' }
+      : { src: 'img/elephant-swing.webp', cx: 591.5, base: 1288, k: 2 * H / 711, hands: [[175, 672, 120, 143], [902, 675, 128, 140]], head: '272,0 926,0 926,700 272,700' }; // face only: the big ears stay behind the ropes
+  }
   function riderSVG(px, L, rider) {
     if ((rider || 'rabbit') === 'rabbit') return `<image href="img/rabbit-swing.webp" x="${(px - 585.5 * RK).toFixed(1)}" y="${(PY + L + 4 - 1248 * RK).toFixed(1)}" width="${(1205 * RK).toFixed(1)}" height="${(1306 * RK).toFixed(1)}"/>`;
     /* the swinging elephant picture (1205×1306): rope pieces at x 236 and 947, feet at y 1288 */
@@ -39,37 +46,62 @@
     const p = proj(L, th), D = disp(L), y = PY.toFixed(1);
     const rope1 = ax => {
       const bx = px + (ax - px) * p.k, dx = bx - ax, dy = p.y - PY, d = Math.hypot(dx, dy), ang = -Math.atan2(dx, dy) * 180 / Math.PI;
-      return `rotate(${ang.toFixed(2)} ${ax} ${y}) translate(0 ${y}) scale(1 ${(d / D).toFixed(4)}) translate(0 ${-y})`;
+      return [`rotate(${ang.toFixed(2)} ${ax} ${y}) translate(0 ${y}) scale(1 ${(d / D).toFixed(4)}) translate(0 ${-y})`, D / d];
     };
-    return { L: rope1(px - H), R: rope1(px + H), seat: `translate(${px} ${p.y.toFixed(1)}) scale(${p.k.toFixed(3)}) translate(${-px} ${(-(PY + D)).toFixed(1)})`, back: th < 0 };
+    /* the colour mark sits inside the stretched rope; undo the stretch on it so it keeps its thickness */
+    const ym = (PY + D * .5).toFixed(1), unstretch = s => `translate(0 ${ym}) scale(1 ${s.toFixed(4)}) translate(0 ${-ym})`;
+    const [L1, sL] = rope1(px - H), [R1, sR] = rope1(px + H);
+    return { L: L1, R: R1, mL: unstretch(sL), mR: unstretch(sR), seat: `translate(${px} ${p.y.toFixed(1)}) scale(${p.k.toFixed(3)}) translate(${-px} ${(-(PY + D)).toFixed(1)})`, back: th < 0 };
   }
   /* depth order: swinging away (th < 0) the rider is behind the bar, so a strip of the bar and the rings are shown on top;
      swinging toward us the rider is in front, so its face and ears cover the bar and the rings */
   function swingSVG(px, L, th, rider, color) {
     const q = pose(px, L, th), D = disp(L);
-    const ropeG = (ax, tf, cls) => `<g class="${cls}" transform="${tf}">${rope(ax, D)}${color ? `<path d="M${ax - 6} ${(PY + D * .5).toFixed(1)} h12" stroke="${color}" stroke-width="5" stroke-linecap="round"/>` : ''}</g>`;
-    const ring = x => `<rect x="${x - 8}" y="${(PY - 15).toFixed(1)}" width="16" height="30" rx="6" fill="#f6c51e" stroke="#d99a0b" stroke-width="1.2"/>`;
+    const ropeG = (ax, tf, cls, mtf) => `<g class="${cls}" transform="${tf}">${rope(ax, D)}${color && mtf ? `<path class="m" transform="${mtf}" d="M${ax - 6} ${(PY + D * .5).toFixed(1)} h12" stroke="${color}" stroke-width="5" stroke-linecap="round"/>` : ''}</g>`;
+    // the clamp wraps the whole bar (bar picture rows 85–158 = y 50.8–94.5), so the rope always comes out below the bar
+    const ring = x => `<rect x="${x - 8}" y="${(PY - 15).toFixed(1)}" width="16" height="${(BAR_BOT + 3 - (PY - 15)).toFixed(1)}" rx="6" fill="#f6c51e" stroke="#d99a0b" stroke-width="1.2"/>`;
+    /* the rider pictures hold their own short, thin rope pieces that move with the seat, so the real swing ropes are drawn
+       again whole in front of the rider (below the clamps), and the rider's hands are drawn back on top of them */
+    const rp = riderPic(rider), hands = rp.hands.map(([cx, cy, cw, ch]) => {
+      const x0 = px - rp.cx * rp.k, y0 = PY + D + 4 - rp.base * rp.k;
+      return `<svg x="${(x0 + cx * rp.k).toFixed(1)}" y="${(y0 + cy * rp.k).toFixed(1)}" width="${(cw * rp.k).toFixed(1)}" height="${(ch * rp.k).toFixed(1)}" viewBox="${cx} ${cy} ${cw} ${ch}"><image href="${rp.src}" width="1205" height="1306"/></svg>`;
+    }).join('');
+    const hid = `swHead${Math.round(px)}`, x0 = px - rp.cx * rp.k, y0 = PY + D + 4 - rp.base * rp.k;
+    const head = rp.head ? `<svg x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(1205 * rp.k).toFixed(1)}" height="${(1306 * rp.k).toFixed(1)}" viewBox="0 0 1205 1306"><clipPath id="${hid}"><polygon points="${rp.head}"/></clipPath><image href="${rp.src}" width="1205" height="1306" clip-path="url(#${hid})"/></svg>` : '';
+    const clip =`<clipPath id="swRopeClip"><rect x="-2000" y="${(BAR_BOT + 2).toFixed(1)}" width="6000" height="3000"/></clipPath>`;
     const bx = px - 90, bw = 180, by = 44, bh = 58;
     const bar = `<svg x="${bx}" y="${by}" width="${bw}" height="${bh}" viewBox="${((bx - FX) / FK).toFixed(1)} ${(by / FK).toFixed(1)} ${(bw / FK).toFixed(1)} ${(bh / FK).toFixed(1)}" preserveAspectRatio="none"><image href="img/swing-frame.webp" width="1672" height="941"/></svg>`;
-    return `<g class="swing">${ropeG(px - H, q.L, 'rL')}${ropeG(px + H, q.R, 'rR')}
+    return `<g class="swing">${clip}${ropeG(px - H, q.L, 'rL')}${ropeG(px + H, q.R, 'rR')}
       <g class="ringsB" ${q.back ? 'visibility="hidden"' : ''}>${ring(px - H)}${ring(px + H)}</g>
       <g class="seat" transform="${q.seat}">
         <image href="img/swing-seat.webp" x="${(px - 70 * SK).toFixed(1)}" y="${(PY + D - 15 * SK).toFixed(1)}" width="${(140 * SK).toFixed(1)}" height="${(46.7 * SK).toFixed(1)}"/>
         ${riderSVG(px, D, rider)}</g>
+      <g clip-path="url(#swRopeClip)">${ropeG(px - H, q.L, 'rLt', q.mL)}${ropeG(px + H, q.R, 'rRt', q.mR)}</g>
+      <g class="hands" transform="${q.seat}">${head}${hands}</g>
       <g class="front" ${q.back ? '' : 'visibility="hidden"'}>${bar}${ring(px - H)}${ring(px + H)}</g></g>`;
   }
   /* move an already drawn swing without rebuilding it */
   function poseSwing(g, px, L, th) {
     const q = pose(px, L, th);
     g.querySelector('.rL').setAttribute('transform', q.L); g.querySelector('.rR').setAttribute('transform', q.R);
+    const mL = g.querySelector('.rLt .m'), mR = g.querySelector('.rRt .m'); if (mL) mL.setAttribute('transform', q.mL); if (mR) mR.setAttribute('transform', q.mR);
+    g.querySelector('.hands').setAttribute('transform', q.seat);
+    const tL = g.querySelector('.rLt'), tR = g.querySelector('.rRt'); if (tL) tL.setAttribute('transform', q.L); if (tR) tR.setAttribute('transform', q.R);
     g.querySelector('.seat').setAttribute('transform', q.seat);
     g.querySelector('.ringsB').setAttribute('visibility', q.back ? 'hidden' : 'visible');
     g.querySelector('.front').setAttribute('visibility', q.back ? 'visible' : 'hidden');
   }
-  const crop = (vb, inner) => `<svg viewBox="${vb}" aria-hidden="true">${BG}${FRAME}${inner}</svg>`;
-  function mini(L, color) {
-    return crop('60 40 1130 420', `${swingSVG(CX, L, 0, null, color)}<path d="M${CX - 120} ${(PY + L + 40).toFixed(1)} q120 30 240 0" fill="none" stroke="${color}" stroke-width="5" stroke-dasharray="8 10"/>`);
+  /* small pictures: the field picture covers exactly the picture's view (so the tile sizer can stretch it to any box,
+     and nothing is left empty at the sides); the swing frame and the swing sit on top, whole */
+  const crop = (vb, inner) => {
+    const [x, y, w, h] = vb.split(' ');
+    return `<svg viewBox="${vb}" aria-hidden="true"><image href="img/swing-field.webp" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>${FRAME}${inner}</svg>`;
+  };
+  /* vb: the control tiles use a wide view; the prediction cards use the 똑같아요 card's shape (160×110) so all three match */
+  function mini(L, color, vb) {
+    return crop(vb || '60 40 1130 420', `${swingSVG(CX, L, 0, null, color)}<path d="M${CX - 120} ${(PY + L + 40).toFixed(1)} q120 30 240 0" fill="none" stroke="${color}" stroke-width="5" stroke-dasharray="8 10"/>`);
   }
+  const PICK_VB = '60 -138 1130 777';
   function art1() {
     const half = (L, lbl, c, x) => `<svg x="${x}" y="0" width="80" height="96" viewBox="${CX - 170} 20 340 408" preserveAspectRatio="xMidYMid slice">${BG}${FRAME}${swingSVG(CX, L, 0, null)}<text x="${CX}" y="${(PY + L + 80).toFixed(1)}" text-anchor="middle" font-size="44" font-family="Jua, sans-serif" fill="${c}" stroke="#fff" stroke-width="8" paint-order="stroke">${lbl}</text></svg>`;
     return `<svg viewBox="0 0 160 96" aria-hidden="true">${half(120, '휙휙휙', '#2f8f86', 0)}${half(330, '휘~익', '#7c62ad', 80)}<line x1="80" y1="0" x2="80" y2="96" stroke="#fff" stroke-width="1.5"/></svg>`;
@@ -214,7 +246,7 @@
         const eq = `<svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#dcebef"/><text x="80" y="64" text-anchor="middle" font-size="26" font-family="Jua, sans-serif" fill="#3b3226">짧은 = 긴</text></svg>`;
         ui.show(`<div class="ov-card">${HH.talk('owl', '<b>짧은 줄</b> 그네와 <b>긴 줄</b> 그네를 똑같이 밀어 주면, 10초 동안 <b>더 자주</b> 왔다 갔다 하는 건 어느 쪽일까?')}
           ${HH.talk('squirrel', '긴 그네가 크게 움직이니까 더 빨리 왔다 갔다 할 거야!')}
-          <div class="picks"><button type="button" class="pick" data-pick="short">${mini(120, '#2f8f86')}<span>짧은 줄</span></button><button type="button" class="pick" data-pick="long">${mini(330, '#7c62ad')}<span>긴 줄</span></button><button type="button" class="pick" data-pick="same">${eq}<span>똑같아요</span></button></div></div>`);
+          <div class="picks"><button type="button" class="pick" data-pick="short">${mini(120, '#2f8f86', PICK_VB)}<span>짧은 줄</span></button><button type="button" class="pick" data-pick="long">${mini(330, '#7c62ad', PICK_VB)}<span>긴 줄</span></button><button type="button" class="pick" data-pick="same">${eq}<span>똑같아요</span></button></div></div>`);
       }
       function discover() {
         setPhase('discover'); HH.addCard('swing-length');

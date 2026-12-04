@@ -1,8 +1,9 @@
 /* 공사장 · 도르래 엘리베이터 */
 (function () {
-  const { el, rng } = HH;
+  const { el } = HH;
   const B = 420, GROUND = 480, U = 77, LEVELS = 3, MAXH = U * LEVELS, BOTTOM0 = 476;
-  const FIX_Y = 118, FR = 18, MR = 16, ANCHOR_X = 404, BEAM_Y = 100;
+  const FIX_Y = 142, FR = 18, MR = 16, ANCHOR_X = 404, BEAM_Y = 120, BEAM_TOP = 92;
+  const SC_T0 = 178, SC_TK = 28.6;   // spring scale: the 0 mark and the gap between marks (inside the picture's cream window, y 170–358)
   const SETUPS = {
     fixed: { name: '고정도르래', by: '고정도르래로', ratio: 1, up: false, ropeX: 456, px: 438, color: '#2f8f86' },
     movable: { name: '움직도르래', by: '움직도르래로', ratio: 2, up: true, ropeX: 436, color: '#d9822b' },
@@ -19,21 +20,41 @@
 
   function weights(n) { let s = '<span class="wts" aria-label="추 ' + n + '개">'; for (let i = 0; i < n; i++) s += '<svg viewBox="0 0 20 20" aria-hidden="true"><use href="#weight" width="20" height="20"/></svg>'; return s + '</span>'; }
 
+  /* pictures (cut from the user's sheet): img/pulley-wheel.webp 204×210 (wheel centre 170,174.5 and radius 165 in 340×350 source units),
+     img/pulley-basket.webp 201×267 (source 335×445 from x772 y100: body 776–1104 wide, bottom y540, ring ~y150, front planks from y369),
+     img/pulley-bar.webp 335×48 (source 558×80 from x40 y875, bar 3–554 × 3–77), img/pulley-scale.webp 128×440 (source 160×550 from x866 y643:
+     centre x946.5, ring top y647, cream window x898–997 y751–1054, hook bottom y1188), img/pulley-frame.webp 816×825 (source 1088×1100 from x130 y48:
+     beam y54–131, ladder posts x157–207 / 330–367, rungs y483 / 679 / 879, right post x1038–1088, feet y1143), img/worksite-bg.webp */
+  const bgImg = (w, h) => `<image href="img/worksite-bg.webp" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  function wheelImg(x, y, r) { const s = (r + 1.5) / 165; return `<image href="img/pulley-wheel.webp" x="${(x - 170 * s).toFixed(1)}" y="${(y - 174.5 * s).toFixed(1)}" width="${(340 * s).toFixed(1)}" height="${(350 * s).toFixed(1)}"/>`; }
+  /* basket whose hanging ring is at (x, ringY), body w wide; `front` = only the front planks (drawn again over the riders) */
+  function basketImg(x, ringY, w, front) {
+    const s = w / 328, bottom = ringY + 390 * s;
+    const img = `<image href="img/pulley-basket.webp" x="${(x - 168 * s).toFixed(1)}" y="${(bottom - 440 * s).toFixed(1)}" width="${(335 * s).toFixed(1)}" height="${(445 * s).toFixed(1)}"/>`;
+    return front ? `<g clip-path="url(#pyFront)">${img}</g>` : img;
+  }
+  function barImg(x, y, w, h) { const sx = w / 551, sy = h / 74; return `<image href="img/pulley-bar.webp" x="${(x - 3 * sx).toFixed(1)}" y="${(y - 3 * sy).toFixed(1)}" width="${(558 * sx).toFixed(1)}" height="${(80 * sy).toFixed(1)}" preserveAspectRatio="none"/>`; }
+  /* a twisted hemp rope to match the glossy pictures: dark edge, warm body, twist marks, soft highlight */
+  function ropeD(d, w) {
+    return `<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" stroke="#5b3d1e" stroke-width="${(w + 1.4).toFixed(1)}"/><path d="${d}" stroke="#c99554" stroke-width="${w}"/>`
+      + `<path d="${d}" stroke="#8c5a28" stroke-width="${w}" stroke-dasharray="${(w * .45).toFixed(2)} ${(w * .75).toFixed(2)}" stroke-linecap="butt" opacity=".7"/><path d="${d}" stroke="#f6dcaa" stroke-width="${(w * .3).toFixed(2)}" opacity=".75"/></g>`;
+  }
+
   /* small rig drawings: 160x100 */
   function rigInner(kind, color) {
-    const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#cfd4d8" stroke="#5a5f64" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="${r * .35}" fill="#8a9096"/>`;
-    const box = (x, y) => `<rect x="${x - 14}" y="${y}" width="28" height="20" rx="2" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".8"/><path d="M${x - 14} ${y + 7} H${x + 14} M${x - 14} ${y + 14} H${x + 14}" stroke="#7a5230" stroke-width=".5"/>`;
+    const wheel = (x, y, r) => wheelImg(x, y, r - .5);
+    const box = (x, y) => basketImg(x, y, 26);
     const down = (x, y) => `<path d="M${x} ${y} v10" stroke="${color}" stroke-width="2.2"/><path d="M${x - 5} ${y + 7} L${x} ${y + 14} L${x + 5} ${y + 7}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>`;
     const up = (x, y) => `<path d="M${x} ${y} v-8" stroke="${color}" stroke-width="2.2"/><path d="M${x - 5} ${y - 5} L${x} ${y - 12} L${x + 5} ${y - 5}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>`;
-    const beam = '<rect x="20" y="12" width="120" height="7" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".7"/>';
-    const rope = d => `<path d="${d}" fill="none" stroke="#a8875a" stroke-width="1.8"/>`;
+    const beam = barImg(20, 11, 120, 8);
+    const rope = d => ropeD(d, 1.8);
     if (kind === 'fixed') return beam + `<path d="M78 19 V30" stroke="#5a5f64" stroke-width="1.4"/>` + rope('M69 62 V30 A9 9 0 0 1 87 30 V80') + wheel(78, 30, 9) + box(69, 62) + down(87, 80);
-    if (kind === 'movable') return beam + rope('M62 19 V54 A8 8 0 0 0 78 54 V26') + wheel(70, 54, 8) + `<path d="M70 54 V64" stroke="#5a5f64" stroke-width="1.4"/>` + box(70, 64) + up(78, 26) + `<rect x="74" y="12" width="8" height="7" fill="#e9dcc0"/>`;
+    if (kind === 'movable') return beam + rope('M62 19 V54 A8 8 0 0 0 78 54 V26') + wheel(70, 54, 8) + `<path d="M70 54 V64" stroke="#5a5f64" stroke-width="1.4"/>` + box(70, 64) + up(78, 26);
     return beam + `<path d="M87 19 V30" stroke="#5a5f64" stroke-width="1.4"/>` + rope('M62 19 V54 A8 8 0 0 0 78 54 V30 A9 9 0 0 1 96 30 V80') + wheel(70, 54, 8) + wheel(87, 30, 9) + `<path d="M70 54 V64" stroke="#5a5f64" stroke-width="1.4"/>` + box(70, 64) + down(96, 80);
   }
-  function rigArt(kind, cls) { return `<svg ${cls ? `class="${cls}"` : ''} viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#e3ecef"/><rect y="88" width="160" height="12" fill="#ddc9a0"/>${rigInner(kind, SETUPS[kind].color)}</svg>`; }
+  function rigArt(kind, cls) { return `<svg ${cls ? `class="${cls}"` : ''} viewBox="0 0 160 100" aria-hidden="true">${bgImg(160, 100)}${rigInner(kind, SETUPS[kind].color)}</svg>`; }
   function art1() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#e3ecef"/><rect y="84" width="160" height="12" fill="#ddc9a0"/>
+    return `<svg viewBox="0 0 160 96" aria-hidden="true">${bgImg(160, 96)}
       <g transform="translate(-30 -4)">${rigInner('movable', '#d9822b')}</g>
       <g transform="translate(96 30)">${weights2svg(2)}</g>
       <text x="118" y="20" text-anchor="middle" font-size="11" fill="#6d604c">힘 ½</text>
@@ -41,7 +62,7 @@
   }
   function weights2svg(n) { let s = ''; for (let i = 0; i < n; i++) s += `<use href="#weight" x="${i * 18}" y="0" width="18" height="18"/>`; return s; }
   function art2() {
-    return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#e3ecef"/><rect y="84" width="160" height="12" fill="#ddc9a0"/>
+    return `<svg viewBox="0 0 160 96" aria-hidden="true">${bgImg(160, 96)}
       <g transform="translate(-34 -6)">${rigInner('combo', '#7c62ad')}</g>
       <use href="#bear" x="26" y="34" width="22" height="22"/>
       <g transform="translate(104 58) scale(-1 1)"><use href="#squirrel" x="-14" y="0" width="28" height="28"/></g>
@@ -49,41 +70,19 @@
   }
 
   const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="공사장 비계에서 도르래로 바구니를 끌어 올리는 장면">
-    <rect width="1000" height="560" fill="url(#skyE)"/>
-    <circle cx="140" cy="80" r="80" fill="url(#sunGlow)"/>
-    <g fill="#ffffff" stroke="#c8dae6" stroke-width=".8"><path d="M560 70 c2 -12 18 -16 26 -8 c8 -12 28 -10 32 4 c12 0 18 12 10 18 h-62 c-8 0 -10 -10 -6 -14 Z" opacity=".85"/><path d="M170 150 c0 -10 14 -14 20 -6 c6 -10 22 -8 26 2 c10 0 14 10 8 14 h-48 c-6 0 -8 -6 -6 -10 Z" opacity=".8"/></g>
-    <path d="M0 300 C140 270 260 286 380 290 C520 294 640 262 780 270 C880 276 950 262 1000 266 L1000 350 L0 350 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-    <g opacity=".45" stroke="#8a8f94" fill="none" stroke-width="1.2"><path d="M760 300 V140 M772 300 V140 M760 140 H880 M700 140 H772 M760 160 L772 150 M760 180 L772 170 M760 200 L772 190 M760 220 L772 210 M760 240 L772 230 M760 260 L772 250 M760 280 L772 270"/><path d="M850 140 V170"/></g>
-    <g id="pyTrees"></g>
-    <rect y="340" width="1000" height="220" fill="#ddc9a0"/>
-    <g id="pySpeck"></g>
-    <path d="M640 480 Q700 410 770 480 Z" fill="#d9bf8a" stroke="#b89a62" stroke-width=".8"/>
-    <path d="M702 482 L710 458 L718 482 Z M738 484 L746 460 L754 484 Z" fill="#e67a2e" stroke="#a04f17" stroke-width=".7"/>
-    <path d="M704 474 H716 M740 476 H752" stroke="#fff" stroke-width="2"/>
-    <!-- scaffold -->
-    <g stroke="#6e5a40" stroke-width=".8">
-      <rect x="336" y="${BEAM_Y}" width="8" height="${GROUND - BEAM_Y}" fill="#8d8983"/><rect x="380" y="${BEAM_Y}" width="6" height="${GROUND - BEAM_Y}" fill="#8d8983"/>
-      <rect x="596" y="${BEAM_Y}" width="8" height="${GROUND - BEAM_Y}" fill="#8d8983"/>
-      <path d="M344 ${BOTTOM0 - U} L380 ${BOTTOM0} M344 ${BOTTOM0 - 2 * U} L380 ${BOTTOM0 - U} M344 ${BOTTOM0 - 3 * U} L380 ${BOTTOM0 - 2 * U}" stroke="#8d8983" stroke-width="2.5" fill="none"/>
-      <path d="M604 ${BOTTOM0 - 40} L630 ${BOTTOM0} M604 200 L640 260" stroke="#8d8983" stroke-width="2.5" fill="none"/>
-    </g>
+    ${bgImg(1000, 560)}
+    <defs><clipPath id="pyFront"><rect x="-60" y="-37.5" width="120" height="40"/></clipPath></defs>
+    <!-- scaffold picture: feet on the ground (480), the top rung (flag) exactly at the 3칸 level, beam bottom at BEAM_Y -->
+    <image href="img/pulley-frame.webp" x="301.6" y="90.2" width="387.3" height="391.6"/>
     <g id="floors"></g>
-    <path d="M318 ${BOTTOM0 - 3 * U - 2} V${BOTTOM0 - 3 * U - 40}" stroke="#6e5a40" stroke-width="1.4"/>
-    <path d="M318 ${BOTTOM0 - 3 * U - 40} L344 ${BOTTOM0 - 3 * U - 33} L318 ${BOTTOM0 - 3 * U - 26} Z" fill="#d9483b" stroke="#8a2c22" stroke-width=".7"/>
-    <rect x="326" y="${BEAM_Y - 14}" width="102" height="14" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".8"/>
-    <rect x="446" y="${BEAM_Y - 14}" width="196" height="14" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".8"/>
-    <path d="M336 ${BEAM_Y - 7} H420 M456 ${BEAM_Y - 7} H632" stroke="#5e3f22" stroke-width=".5" opacity=".6"/>
-    <!-- spring scale -->
+    <!-- spring scale picture hanging from a little wooden bar -->
     <g id="scale" transform="translate(890 0)">
-      <path d="M-40 92 H40 M0 92 V122" stroke="#6d6a64" stroke-width="3" stroke-linecap="round"/>
-      <path d="M0 122 q-6 6 0 12 q6 -6 0 -12" fill="none" stroke="#5a5f64" stroke-width="2"/>
-      <rect x="-24" y="132" width="48" height="292" rx="7" fill="#dfe6ea" stroke="#5a6a72" stroke-width=".9"/>
-      <rect x="-14" y="142" width="28" height="272" rx="3" fill="#fbfdfd" stroke="#9aaab2" stroke-width=".6"/>
+      ${barImg(-46, 84, 92, 12)}
+      <path d="M0 95 V112" stroke="#8e959b" stroke-width="3" stroke-linecap="round"/>
+      <image href="img/pulley-scale.webp" x="-49.9" y="103" width="99.2" height="341"/>
       <g id="ticks"></g>
       <path id="spring" fill="none" stroke="#7f8a90" stroke-width="1.2"/>
-      <rect id="needle" x="-16" y="148" width="32" height="5" rx="1.5" fill="#d4574a" stroke="#8a2c22" stroke-width=".6"/>
-      <path d="M0 424 V440" stroke="#5a5f64" stroke-width="2"/>
-      <path d="M0 440 q8 6 0 12 q-6 0 -6 -5" fill="none" stroke="#5a5f64" stroke-width="2"/>
+      <rect id="needle" x="-26" y="${SC_T0 - 2}" width="52" height="5" rx="1.5" fill="#d4574a" stroke="#8a2c22" stroke-width=".6"/>
       <rect x="-46" y="462" width="92" height="22" rx="5" fill="#fbf3e0" stroke="#9c7a4c" stroke-width=".8"/>
       <text x="0" y="477" text-anchor="middle" font-size="13" font-family="Jua, sans-serif" fill="#3b3226">용수철저울</text>
       <text id="scaleTxt" x="0" y="510" text-anchor="middle" font-size="16" font-family="Jua, sans-serif" fill="#9c4524"></text>
@@ -118,27 +117,23 @@
       function fresh() { Object.assign(st, { phase: 'intro', pred: null, setup: 'fixed', load: LOADS[2], results: {}, p: 0, pulling: false, lowering: false, strained: false, strainSaid: false, arrived: false, needle: 0, lifted: {}, hits: 0 }); }
       fresh();
 
-      /* scenery */
+      /* scenery: 칸 labels beside the ladder, spring scale marks */
       (function () {
-        const R = rng(31), sp = $('#pySpeck');
-        for (let i = 0; i < 300; i++) el('circle', { cx: (R() * 1000).toFixed(1), cy: (344 + R() * 214).toFixed(1), r: (0.5 + R() * 1.3).toFixed(2), fill: '#9a8460', 'fill-opacity': (0.2 + R() * 0.4).toFixed(2) }, sp);
-        const t = $('#pyTrees');
-        [40, 100, 170, 240, 660, 980].forEach(x => HH.tree(t, x, 342, 0.8 + R() * 0.4));
         const f = $('#floors');
         for (let k = 1; k <= LEVELS; k++) {
           const y = BOTTOM0 - k * U;
-          el('rect', { x: 330, y: y, width: 56, height: 7, fill: 'url(#wood)', stroke: '#6e4a2b', 'stroke-width': .7 }, f);
-          const tx = el('text', { x: 322, y: y + 6, 'text-anchor': 'end', 'font-size': 14, fill: '#5e4428', 'font-family': 'Jua, sans-serif' }, f); tx.textContent = k + '칸';
+          el('path', { d: `M300 ${y} h12`, stroke: '#d9822b', 'stroke-width': 3, 'stroke-linecap': 'round' }, f);
+          const tx = el('text', { x: 296, y: y + 5, 'text-anchor': 'end', 'font-size': 15, fill: '#5e4428', stroke: '#fffaf0', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'Jua, sans-serif' }, f); tx.textContent = k + '칸';
         }
         const tk = $('#ticks');
         for (let n = 0; n <= 6; n++) {
-          const y = 150 + n * 40;
-          el('line', { x1: -14, x2: -4, y1: y, y2: y, stroke: '#5a6a72', 'stroke-width': .9 }, tk);
-          const tx = el('text', { x: 34, y: y + 5, 'font-size': 14, fill: '#3b3226', 'font-family': 'Jua, sans-serif' }, tk); tx.textContent = n;
-          if (n < 6) el('line', { x1: -14, x2: -9, y1: y + 20, y2: y + 20, stroke: '#9aaab2', 'stroke-width': .6 }, tk);
+          const y = SC_T0 + n * SC_TK;
+          el('line', { x1: -28, x2: -17, y1: y, y2: y, stroke: '#5a6a72', 'stroke-width': 1 }, tk);
+          const tx = el('text', { x: 21, y: y + 5, 'text-anchor': 'middle', 'font-size': 14, fill: '#3b3226', 'font-family': 'Jua, sans-serif' }, tk); tx.textContent = n;
+          if (n < 6) el('line', { x1: -28, x2: -22, y1: y + SC_TK / 2, y2: y + SC_TK / 2, stroke: '#9aaab2', 'stroke-width': .7 }, tk);
         }
-        el('use', { href: '#weight', x: 26, y: 120, width: 16, height: 16 }, tk);
-        el('line', { id: 'limitLine', x1: -24, x2: 24, y1: 150 + STRENGTH * 40, y2: 150 + STRENGTH * 40, stroke: '#d4574a', 'stroke-width': 1.4, 'stroke-dasharray': '4 3', opacity: 0 }, tk);
+        el('use', { href: '#weight', x: 50, y: SC_T0 - 9, width: 15, height: 15 }, tk);
+        el('line', { id: 'limitLine', x1: -30, x2: 30, y1: SC_T0 + STRENGTH * SC_TK, y2: SC_T0 + STRENGTH * SC_TK, stroke: '#d4574a', 'stroke-width': 1.6, 'stroke-dasharray': '4 3', opacity: 0 }, tk);
       })();
 
       const setup = () => SETUPS[st.setup];
@@ -148,36 +143,34 @@
 
       /* draw the whole rig from the current rope length */
       function drawRig() {
-        const s = setup(), h = Math.min(MAXH, lift()), yb = BOTTOM0 - h, yA = yb - 66, My = yA - MR - 2;
-        const handY = s.up ? 52 : 425;
+        const s = setup(), h = Math.min(MAXH, lift()), yb = BOTTOM0 - h, yA = yb - 85.6, My = yA - MR - 2;
+        const handY = s.up ? 58 : 425;
         const puller = st.phase === 'play' ? 'squirrel' : 'owl';
         let g = '';
         // puller behind the rope
         const jit = st.strained ? (Math.random() * 3 - 1.5).toFixed(1) : 0;
         if (s.up) {
-          g += puller === 'owl' ? `<use href="#owl" x="${448 + +jit}" y="16" width="56" height="70"/>` : `<g transform="translate(${478 + +jit} 18) scale(-1 1)"><use href="#squirrel" x="-34" y="0" width="68" height="68"/></g>`;
+          g += puller === 'owl' ? `<use href="#owl" x="${448 + +jit}" y="${BEAM_TOP - 70}" width="56" height="70"/>` : `<g transform="translate(${478 + +jit} ${BEAM_TOP - 68}) scale(-1 1)"><use href="#squirrel" x="-34" y="0" width="68" height="68"/></g>`;
         } else {
           const px = s.ropeX + 6;
           g += puller === 'owl' ? `<use href="#owl" x="${px + +jit}" y="376" width="84" height="105"/>` : `<g transform="translate(${px + 44 + +jit} 392) scale(-1 1)"><use href="#squirrel" x="-44" y="0" width="88" height="88"/></g>`;
         }
         // pulleys and rope
-        const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#cfd4d8" stroke="#5a5f64" stroke-width=".9"/><circle cx="${x}" cy="${y}" r="${r - 4}" fill="none" stroke="#9aa1a7" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="3.4" fill="url(#metal)" stroke="#5a5f64" stroke-width=".6"/>`;
-        let rope, marksTop, marksBottom;
+        const wheel = wheelImg;
+        let rope;
         if (st.setup === 'fixed') rope = `M${B} ${yA} V${FIX_Y} A${FR} ${FR} 0 0 1 ${s.ropeX} ${FIX_Y} V${handY}`;
         else if (st.setup === 'movable') rope = `M${ANCHOR_X} ${BEAM_Y} V${My} A${MR} ${MR} 0 0 0 ${s.ropeX} ${My} V${handY}`;
         else rope = `M${ANCHOR_X} ${BEAM_Y} V${My} A${MR} ${MR} 0 0 0 ${B + MR} ${My} V${FIX_Y} A${FR} ${FR} 0 0 1 ${s.ropeX} ${FIX_Y} V${handY}`;
-        g += `<path d="${rope}" fill="none" stroke="#7a6240" stroke-width="3.6" stroke-linejoin="round"/><path d="${rope}" fill="none" stroke="#c9a874" stroke-width="2.2" stroke-linejoin="round"/>`;
+        g += ropeD(rope, 3.8);
         if (st.setup !== 'fixed') g += `<rect x="${ANCHOR_X - 4}" y="${BEAM_Y - 2}" width="8" height="6" fill="#5a5f64"/>`;
         if (s.px) g += `<path d="M${s.px} ${BEAM_Y} V${FIX_Y}" stroke="#5a5f64" stroke-width="3"/>` + wheel(s.px, FIX_Y, FR);
         // basket (with its riders)
-        g += `<g transform="translate(${B} ${yb})">
-          <rect x="-36" y="-56" width="72" height="56" rx="3" fill="#8a6440" stroke="#5e3f22" stroke-width=".9"/>`;
+        // the basket picture, the riders, then the front planks again so the riders sit inside
+        g += `<g transform="translate(${B} ${yb})">${basketImg(0, -85.6, 72)}`;
         const kinds = st.load.kinds;
-        if (kinds.length === 1) g += `<use href="#${kinds[0]}" x="-27" y="-74" width="54" height="54"/>`;
-        else g += `<use href="#${kinds[0]}" x="-38" y="-78" width="52" height="52"/><g transform="scale(-1 1)"><use href="#${kinds[1]}" x="-34" y="-64" width="40" height="40"/></g>`;
-        g += `<rect x="-36" y="-34" width="72" height="34" rx="2" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".9"/>
-          <path d="M-36 -22 H36 M-36 -11 H36" stroke="#7a5230" stroke-width=".6" opacity=".7"/>
-          <path d="M-36 -56 L0 -66 L36 -56" fill="none" stroke="#5a5f64" stroke-width="1.6"/></g>`;
+        if (kinds.length === 1) g += `<use href="#${kinds[0]}" x="-27" y="-76" width="54" height="54"/>`;
+        else g += `<use href="#${kinds[0]}" x="-38" y="-80" width="52" height="52"/><g transform="scale(-1 1)"><use href="#${kinds[1]}" x="-34" y="-66" width="40" height="40"/></g>`;
+        g += `${basketImg(0, -85.6, 72, true)}</g>`;
         if (st.setup !== 'fixed') g += `<path d="M${B} ${My} V${yA}" stroke="#5a5f64" stroke-width="3"/>` + wheel(B, My, MR);
         // tape marks every 1칸 of rope, moving through the hands
         const marks = [];
@@ -191,19 +184,19 @@
         const handC = puller === 'owl' ? '#f2f0e8' : '#a85a26';
         g += `<circle cx="${s.ropeX - 4}" cy="${handY}" r="4.5" fill="${handC}" stroke="#7a6a52" stroke-width=".7"/><circle cx="${s.ropeX + 4}" cy="${handY + (s.up ? 6 : -6)}" r="4.5" fill="${handC}" stroke="#7a6a52" stroke-width=".7"/>`;
         const coils = Math.min(7, Math.floor(st.p / 45));
-        const cx = s.up ? 520 : s.ropeX + 96, cy = s.up ? BEAM_Y - 16 : 474;
-        if (st.p > 2) g += `<path d="M${s.ropeX} ${handY} Q${s.ropeX + 30} ${s.up ? handY - 6 : handY + 40} ${cx - 10} ${cy}" fill="none" stroke="#c9a874" stroke-width="2.2"/>`;
-        for (let i = 0; i < coils; i++) g += `<ellipse cx="${cx}" cy="${cy - i * 2.2}" rx="${15 - i * .6}" ry="4.5" fill="none" stroke="#a8875a" stroke-width="1.8"/>`;
+        const cx = s.up ? 520 : s.ropeX + 96, cy = s.up ? BEAM_TOP - 4 : 474;
+        if (st.p > 2) g += ropeD(`M${s.ropeX} ${handY} Q${s.ropeX + 30} ${s.up ? handY - 6 : handY + 40} ${cx - 10} ${cy}`, 2.8);
+        for (let i = 0; i < coils; i++) g += `<ellipse cx="${cx}" cy="${cy - i * 2.6}" rx="${15 - i * .6}" ry="4.5" fill="none" stroke="#5b3d1e" stroke-width="3.6"/><ellipse cx="${cx}" cy="${cy - i * 2.6}" rx="${15 - i * .6}" ry="4.5" fill="none" stroke="#c99554" stroke-width="2.2"/>`;
         // rope counter
         const k = st.p / U;
-        g += `<g transform="translate(${s.up ? 560 : s.ropeX + 150} ${s.up ? 40 : 444})"><rect x="-44" y="-16" width="88" height="26" rx="6" fill="#fffdf6" stroke="#9c7a4c" stroke-width=".8"/><text x="0" y="3" text-anchor="middle" font-size="15" font-family="Jua, sans-serif" fill="#3b3226">당긴 줄 ${k >= maxP() / U - .01 ? Math.round(k) : Math.floor(k)}칸</text></g>`;
+        g += `<g transform="translate(${s.up ? 560 : s.ropeX + 150} ${s.up ? 46 : 444})"><rect x="-44" y="-16" width="88" height="26" rx="6" fill="#fffdf6" stroke="#9c7a4c" stroke-width=".8"/><text x="0" y="3" text-anchor="middle" font-size="15" font-family="Jua, sans-serif" fill="#3b3226">당긴 줄 ${k >= maxP() / U - .01 ? Math.round(k) : Math.floor(k)}칸</text></g>`;
         $('#rig').innerHTML = g;
       }
       function drawScale() {
-        const y = 148 + st.needle * 40;
+        const y = SC_T0 - 2 + st.needle * SC_TK;
         $('#needle').setAttribute('y', y.toFixed(1));
-        let d = 'M0 142', n = 12, top = 142, bot = y;
-        for (let i = 1; i <= n; i++) d += ` L${i % 2 ? -8 : 8} ${(top + (bot - top) * i / n).toFixed(1)}`;
+        let d = 'M0 170', n = 12, top = 170, bot = y;
+        for (let i = 1; i <= n; i++) d += ` L${i % 2 ? -7 : 7} ${(top + (bot - top) * i / n).toFixed(1)}`;
         $('#spring').setAttribute('d', d + ` L0 ${bot}`);
         $('#scaleTxt').textContent = st.pulling && st.needle > 0.25 ? `추 ${Math.round(st.needle * 2) / 2}개` : '';
         $('#limitLine').setAttribute('opacity', st.phase === 'play' ? 1 : 0);
@@ -289,7 +282,7 @@
       }
       function predict() {
         setPhase('predict');
-        const same = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#e3ecef"/><rect y="88" width="160" height="12" fill="#ddc9a0"/><g transform="translate(-22 14) scale(.62)">${rigInner('fixed', '#2f8f86')}</g><g transform="translate(66 14) scale(.62)">${rigInner('movable', '#d9822b')}</g><text x="80" y="58" text-anchor="middle" font-size="26" font-family="Jua, sans-serif" fill="#3b3226">=</text></svg>`;
+        const same = `<svg viewBox="0 0 160 100" aria-hidden="true">${bgImg(160, 100)}<g transform="translate(-22 14) scale(.62)">${rigInner('fixed', '#2f8f86')}</g><g transform="translate(66 14) scale(.62)">${rigInner('movable', '#d9822b')}</g><text x="80" y="58" text-anchor="middle" font-size="26" font-family="Jua, sans-serif" fill="#3b3226">=</text></svg>`;
         ui.show(`<div class="ov-card">
           ${HH.talk('owl', '아기 코끼리 바구니는 <b>추 4개</b> 무게야. 두 가지 도르래 중에 <b>힘이 덜 드는 건</b> 어느 쪽일까?')}
           ${HH.talk('squirrel', '도르래는 다 똑같은 바퀴잖아. 힘도 <b>똑같을</b> 거야!')}
