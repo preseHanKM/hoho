@@ -20,6 +20,69 @@
   /* all 17 lights on: the fanfare burst (3D, fanfare.json via three.js) and then the gold medal.
      If three.js can't load (offline), simple paper confetti plays instead; the medal shows either way. */
   let celebrating = false;
+  /* the 3D library and the burst file are fetched ahead of time (on the home screen, once the last lights are near),
+     so the fireworks can start the moment the celebration opens */
+  let fxPromise = null;
+  function warmFx() {
+    if (!fxPromise) {
+      fxPromise = (async () => {
+        const THREE = await import('three');
+        const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+        const gltf = await new GLTFLoader().loadAsync('img/fanfare.json');   // glTF with its data embedded (made from fanfare.glb)
+        return { THREE, gltf };
+      })();
+      fxPromise.catch(() => { fxPromise = null; });
+    }
+    return fxPromise;
+  }
+  HH.warmFx = warmFx;
+
+  /* an original, bright victory fanfare made with the browser's own synthesizer (no music file):
+     a trumpet call, a rising tune, and a big final chord, with bass, drums and cymbals — about 6 seconds */
+  function playFanfare() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return () => { };
+    let ctx; try { ctx = new AC(); } catch (e) { return () => { }; }
+    if (ctx.state === 'suspended') ctx.resume();
+    const out = ctx.createGain(); out.gain.value = .32; out.connect(ctx.destination);
+    const B = .42, T0 = ctx.currentTime + .05;   // one beat ≈ 0.42 s (about 143 beats a minute)
+    const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+    const N = { G2: 43, A2: 45, B2: 47, C3: 48, D3: 50, F3: 53, G3: 55, A3: 57, B3: 59, C4: 60, D4: 62, E4: 64, F4: 65, G4: 67, A4: 69, B4: 71, C5: 72, D5: 74, E5: 76, F5: 77, G5: 79, A5: 81, C6: 84 };
+    function tone(note, at, len, type, vol, bright) {
+      const t = T0 + at * B, d = len * B, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      o.type = type; o.frequency.value = hz(N[note]); f.type = 'lowpass'; f.frequency.value = bright || 2600;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.setValueAtTime(vol * .8, t + Math.max(.03, d - .08)); g.gain.exponentialRampToValueAtTime(.0008, t + d + .12);
+      o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + d + .2);
+    }
+    let noiseBuf = null;
+    function noise(at, len, vol, hp) {
+      if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const t = T0 + at * B, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + len + .05);
+    }
+    function kick(at) { const t = T0 + at * B, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .18); g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); g.connect(out); o.start(t); o.stop(t + .25); }
+    // trumpet melody (lead) — [note, beat, length]
+    [['G4', 0, .3], ['G4', .33, .3], ['G4', .67, .3], ['C5', 1, 1.4],
+     ['E5', 2.5, .45], ['D5', 3, .45], ['C5', 3.5, .45], ['E5', 4, .45], ['G5', 4.5, 1.4],
+     ['A5', 6, .45], ['G5', 6.5, .45], ['E5', 7, .45], ['F5', 7.5, .45], ['D5', 8, .45], ['B4', 8.5, .45],
+     ['C5', 9, 3]].forEach(([n, a, l]) => { tone(n, a, l, 'sawtooth', .16, 2400); tone(n, a, l, 'square', .05, 1800); });
+    // final chord and a sparkle on top
+    ['E5', 'G5', 'C6'].forEach(n => tone(n, 9, 3, 'triangle', .12, 4000));
+    [['C6', 11.2, .2], ['G5', 11.45, .2], ['C6', 11.7, .5]].forEach(([n, a, l]) => tone(n, a, l, 'triangle', .1, 5000));
+    // warm chords underneath
+    [[1, 1.5, ['C4', 'E4', 'G4']], [2.5, 2, ['C4', 'E4', 'G4']], [4.5, 1.5, ['B3', 'D4', 'G4']], [6, 1.5, ['A3', 'C4', 'F4']], [7.5, 1.5, ['B3', 'D4', 'G4']]]
+      .forEach(([a, l, ns]) => ns.forEach(n => tone(n, a, l, 'triangle', .06, 1600)));
+    // bouncing bass
+    [['C3', 1], ['G2', 1.5], ['C3', 2], ['G2', 2.5], ['C3', 3], ['G2', 3.5], ['C3', 4], ['D3', 4.5], ['G2', 5], ['B2', 5.5], ['F3', 6], ['C3', 6.5], ['F3', 7], ['G3', 7.5], ['D3', 8], ['G2', 8.5], ['C3', 9]]
+      .forEach(([n, a]) => tone(n, a, a === 9 ? 3 : .45, 'triangle', .22, 900));
+    // drums: kick on every beat, snare on the off-beats, cymbals at the start and at the final chord
+    for (let b = 1; b <= 9; b++) kick(b);
+    [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5].forEach(a => noise(a, .14, .25, 1800));
+    [0, .33, .67].forEach(a => noise(a, .08, .12, 5000));
+    noise(1, 1.6, .3, 6000); noise(9, 2.6, .35, 6000);
+    return () => { try { out.gain.setTargetAtTime(0, ctx.currentTime, .08); setTimeout(() => ctx.close(), 400); } catch (e) { } };
+  }
+
   function celebrate(fireworksOnly) {
     if (celebrating) return; celebrating = true;
     const ov = document.createElement('div'); ov.className = 'celebrate' + (fireworksOnly ? ' fx-only' : ''); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
@@ -31,7 +94,8 @@
         <div class="row" style="justify-content:center;margin-top:4px"><button type="button" class="btn primary" data-celclose>고마워요!</button><button type="button" class="btn" data-celclose>닫기</button></div></div>`;
     document.body.appendChild(ov);
     let alive = true, raf = 0, renderer = null;
-    const close = () => { if (!alive) return; alive = false; cancelAnimationFrame(raf); if (renderer) renderer.dispose(); document.removeEventListener('keydown', onKey); ov.remove(); celebrating = false; };
+    const stopMusic = playFanfare();
+    const close = () => { if (!alive) return; alive = false; cancelAnimationFrame(raf); if (renderer) renderer.dispose(); stopMusic(); document.removeEventListener('keydown', onKey); ov.remove(); celebrating = false; };
     ov.addEventListener('click', e => { if (e.target.closest('[data-celclose]') || e.target === ov) close(); });   // buttons, or a tap on the dark background
     const onKey = e => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
@@ -41,10 +105,10 @@
       const box = ov.querySelector('.cel-confetti'), cols = ['#f2c230', '#d4574a', '#4f9fd8', '#5aa64a', '#ec8a1c', '#8657cc'];
       for (let i = 0; i < 90; i++) { const p = document.createElement('i'); p.style.left = (Math.random() * 100) + '%'; p.style.background = cols[i % cols.length]; p.style.animationDelay = (Math.random() * 1.2) + 's'; p.style.animationDuration = (2.4 + Math.random() * 1.6) + 's'; p.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(p); }
     };
+    confetti();   // paper confetti starts at once, while the 3D bursts get ready
     (async () => {
       try {
-        const THREE = await import('three');
-        const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+        const { THREE, gltf } = await warmFx();
         if (!alive) return;
         const cv = ov.querySelector('.cel-3d');
         renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
@@ -53,8 +117,6 @@
         const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .01, 1000);
         scene.add(new THREE.AmbientLight(0xffffff, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 4, 5); scene.add(sun);
         size(); window.addEventListener('resize', size, { once: false });
-        const gltf = await new GLTFLoader().loadAsync('img/fanfare.json');   // glTF with its data embedded (made from fanfare.glb)
-        if (!alive) return;
         // measure one burst at its widest moment
         const clip = gltf.animations[0];
         let dur = 4;
@@ -78,7 +140,6 @@
         cam.position.set(0, 0, viewH / 2 / Math.tan(cam.fov * Math.PI / 360)); cam.lookAt(0, 0, 0);
         const end = dur + BURSTS[BURSTS.length - 1].at;
         const t0 = performance.now();
-        setTimeout(() => { if (alive) confetti(); }, 700);   // paper confetti also rains from the top
         (function frame(n) {
           if (!alive) return;
           const t = (n - t0) / 1000;
@@ -88,7 +149,7 @@
           if (t < end + .9) raf = requestAnimationFrame(frame);
           else if (fireworksOnly) close();   // crown replay: the fireworks alone, then it goes away by itself
         })(t0);
-      } catch (e) { if (alive) { confetti(); if (fireworksOnly) setTimeout(close, 4200); } }
+      } catch (e) { if (alive && fireworksOnly) setTimeout(close, 4200); }
     })();
   }
   HH.celebrate = celebrate;
@@ -132,6 +193,8 @@
         : '과학관의 불이 모두 켜졌어! 너는 정말 훌륭한 과학자야!';
       root.querySelector('#homeSay').innerHTML = `<span class="who">호호박사</span>${msg}`;
       root.addEventListener('click', e => { if (e.target.closest('[data-replay]')) celebrate(true); });   // crown: fireworks again
+      // when the last lights are close, quietly fetch the fireworks so they are ready
+      if (done >= TOTAL_EXPS - 3) setTimeout(() => warmFx().catch(() => { }), 300);
       // the first time every light is on, celebrate once (remembered on this device)
       if (done >= TOTAL_EXPS) { let seen = false; try { seen = localStorage.getItem('hh-celebrated') === '1'; localStorage.setItem('hh-celebrated', '1'); } catch (e) { } if (!seen) setTimeout(celebrate, 600); }
     }

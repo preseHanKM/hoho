@@ -202,10 +202,42 @@ window.HH = (function () {
       const angs = [...a.children].filter(b => b.classList.contains('ang'));
       const tiles = angs.length > 0 && angs.every(b => { const s = b.firstElementChild; return s && s.tagName.toLowerCase() === 'svg' && !s.getAttribute('style'); });
       a.classList.toggle('tiles', tiles); a.classList.toggle('icons', !tiles);
-      // every picture is shown whole inside its tile (never cut off); any spare room is plain cream
       if (tiles) angs.forEach(b => b.firstElementChild.setAttribute('preserveAspectRatio', 'xMidYMid meet'));
+      if (tiles) angs.forEach(b => tileSizer.observe(b.firstElementChild));   // fit each picture once its box has a size (and again if it changes)
     });
     new MutationObserver(apply).observe(c, { childList: true }); apply();
+  }
+  const tileSizer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => es.forEach(e => fillTile(e.target))) : { observe: s => requestAnimationFrame(() => fillTile(s)) };
+  /* every tile picture is shown whole AND fills its box: the picture's view is widened (or made taller) to the box's
+     shape around its middle, and the picture's own full-width sky/ground/background pieces are stretched to cover the
+     extra room, so nothing is cut off and there is no empty margin */
+  function fillTile(svg) {
+    const w = svg.clientWidth, h = svg.clientHeight; if (!w || !h) return;
+    const vb0 = (svg.dataset.vb0 || svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number); if (vb0.length !== 4) return;
+    svg.dataset.vb0 = vb0.join(' ');
+    const [x, y, vw, vh] = vb0, want = w / h;
+    let nx = x, ny = y, nw = vw, nh = vh;
+    if (vw / vh < want) { nw = vh * want; nx = x - (nw - vw) / 2; } else { nh = vw / want; ny = y - (nh - vh) / 2; }
+    svg.setAttribute('viewBox', `${nx} ${ny} ${nw} ${nh}`);
+    const near = (a, b) => Math.abs(a - b) <= Math.max(1, b * .02);
+    [...svg.children].forEach(el => {
+      const t = el.tagName.toLowerCase(); if (t !== 'rect' && t !== 'image') return;
+      const ex = +el.getAttribute(el.dataset.x0 != null ? 'data-x0' : 'x') || 0, ey = +el.getAttribute(el.dataset.y0 != null ? 'data-y0' : 'y') || 0;
+      const ew = +el.getAttribute(el.dataset.w0 != null ? 'data-w0' : 'width'), eh = +el.getAttribute(el.dataset.h0 != null ? 'data-h0' : 'height');
+      if (!ew || !eh) return;
+      Object.assign(el.dataset, { x0: ex, y0: ey, w0: ew, h0: eh });
+      const fullW = near(ex, x) && near(ex + ew, x + vw), fullH = near(ey, y) && near(ey + eh, y + vh);
+      if (t === 'image' && (fullW || fullH)) {   // a background picture: cover the whole widened view
+        el.setAttribute('x', nx); el.setAttribute('y', ny); el.setAttribute('width', nw); el.setAttribute('height', nh); el.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        return;
+      }
+      if (t === 'rect') {   // sky / ground bands: stretch sideways (and the top or bottom band down/up to the edge)
+        if (fullW) { el.setAttribute('x', nx); el.setAttribute('width', nw); }
+        if (fullH) { el.setAttribute('y', ny); el.setAttribute('height', nh); }
+        else if (fullW && near(ey + eh, y + vh)) el.setAttribute('height', ny + nh - ey);
+        else if (fullW && near(ey, y)) { el.setAttribute('y', ny); el.setAttribute('height', ey + eh - ny); }
+      }
+    });
   }
 
   /* keep the stage short enough that the controls fit on a laptop screen */

@@ -8,25 +8,27 @@
   const DX = 56, KB = 592 / 527, VB = { x: 60, y: 70, w: 880, h: 493 };
   const bgVB = `${((VB.x + 127.5) / KB).toFixed(1)} ${((VB.y + 156.6) / KB).toFixed(1)} ${(VB.w / KB).toFixed(1)} ${(VB.h / KB).toFixed(1)}`;
   const OBJ = {
-    log: { name: '통나무', size: '아주 커요', w: 156, h: 50, float: true, f: .55, lane: 330, stuff: '나무' },
-    coin: { name: '동전', size: '아주 작아요', w: 28, h: 28, float: false, vt: 95, flutter: true, lane: 560, stuff: '쇠' },
-    melon: { name: '수박', size: '커요', w: 100, h: 102, float: true, f: .9, lane: 482, stuff: '과일' },
-    clip: { name: '클립', size: '아주 작아요', w: 20, h: 38, float: false, vt: 80, lane: 672, stuff: '쇠' },
-    apple: { name: '사과', size: '보통', w: 52, h: 58, float: true, f: .75, lane: 592, stuff: '과일' },
-    stone: { name: '돌멩이', size: '보통', w: 64, h: 44, float: false, vt: 175, lane: 330, stuff: '돌' },
-    pingpong: { name: '탁구공', size: '작아요', w: 30, h: 30, float: true, f: .12, lane: 680, stuff: '플라스틱' },
-    key: { name: '열쇠', size: '작아요', w: 52, h: 22, float: false, vt: 150, lane: 450, stuff: '쇠' }
+    log: { name: '통나무', size: '아주 커요', w: 152, h: 66, float: true, f: .55, lane: 330, stuff: '나무' },
+    coin: { name: '동전', size: '아주 작아요', w: 31, h: 30, float: false, vt: 95, flutter: true, lane: 560, stuff: '쇠' },
+    melon: { name: '수박', size: '커요', w: 96, h: 105, float: true, f: .9, lane: 482, stuff: '과일' },
+    clip: { name: '클립', size: '아주 작아요', w: 17, h: 40, float: false, vt: 80, lane: 672, stuff: '쇠' },
+    apple: { name: '사과', size: '보통', w: 52, h: 59, float: true, f: .75, lane: 592, stuff: '과일' },
+    stone: { name: '돌멩이', size: '보통', w: 64, h: 45, float: false, vt: 175, lane: 330, stuff: '돌' },
+    pingpong: { name: '탁구공', size: '작아요', w: 30, h: 31, float: true, f: .12, lane: 680, stuff: '플라스틱' },
+    key: { name: '열쇠', size: '작아요', w: 56, h: 26, float: false, vt: 150, lane: 450, stuff: '쇠' }
   };
   const IDS = Object.keys(OBJ);
+  /* the 8 objects are pictures (img/float-*.webp, symbols fobj-* in index.html); the egg stays drawn */
+  const REF = id => OBJ[id] ? `#fobj-${id}` : `#obj-${id}`;
   const EGG = 1.06, SALT_STEP = .02, MAX_SPOONS = 6;
 
   function icon(id) {
     const o = OBJ[id] || { w: 34, h: 44 }, v = Math.max(o.w, o.h) + 4;
-    return `<svg viewBox="${-v / 2} ${-v / 2} ${v} ${v}" aria-hidden="true"><use href="#obj-${id}" x="${-o.w / 2}" y="${-o.h / 2}" width="${o.w}" height="${o.h}"/></svg>`;
+    return `<svg viewBox="${-v / 2} ${-v / 2} ${v} ${v}" aria-hidden="true"><use href="${REF(id)}" x="${-o.w / 2}" y="${-o.h / 2}" width="${o.w}" height="${o.h}"/></svg>`;
   }
   function place(id, x, y, k, extra) {
     const o = OBJ[id] || { w: 34, h: 44 };
-    return `<g transform="translate(${x} ${y}) scale(${k}) ${extra || ''}"><use href="#obj-${id}" x="${-o.w / 2}" y="${-o.h / 2}" width="${o.w}" height="${o.h}"/></g>`;
+    return `<g transform="translate(${x} ${y}) scale(${k}) ${extra || ''}"><use href="${REF(id)}" x="${-o.w / 2}" y="${-o.h / 2}" width="${o.w}" height="${o.h}"/></g>`;
   }
   /* small tank picture: floats on the surface, sinks on the bottom */
   function miniTank(floats, sinks, cls) {
@@ -101,7 +103,7 @@
     mount(root) {
       const self = this; self._alive = true;
       const alive = () => self._alive;
-      root.innerHTML = HH.expShell({ id: 'float', stage: STAGE, teacher: TEACHER, legend: '<svg viewBox="0 0 30 30" aria-hidden="true"><use href="#obj-apple" x="2" y="0" width="26" height="29"/></svg>물건을 고르고, 뜰지 가라앉을지 먼저 정한 다음 수조에 넣어 봐요.' });
+      root.innerHTML = HH.expShell({ id: 'float', stage: STAGE, teacher: TEACHER, legend: '<svg viewBox="0 0 30 30" aria-hidden="true"><use href="#fobj-apple" x="2.5" y="0" width="26" height="29.5"/></svg>물건을 고르고, 뜰지 가라앉을지 먼저 정한 다음 수조에 넣어 봐요.' });
       const $ = s => root.querySelector(s);
       const ui = HH.ui(root), say = ui.say;
 
@@ -128,7 +130,7 @@
         const b = { id, x: x, x0: x, y: 120, vy: 0, t: 0, mode: 'air', rot: 0, sx: 1, sy: 1, bt: 0 };
         b.g = el('g', {}, $('#objs'));
         const o = OBJ[id] || { w: 34, h: 44 };
-        el('use', { href: `#obj-${id}`, x: -o.w / 2, y: -o.h / 2, width: o.w, height: o.h }, b.g);
+        el('use', { href: REF(id), x: -o.w / 2, y: -o.h / 2, width: o.w, height: o.h }, b.g);
         bodies.push(b); kick(); return b;
       }
       function splash(x) {
@@ -245,7 +247,7 @@
 
       function intro() {
         ui.show(`<div class="ov-card center">
-          <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="-80 -52 160 104" aria-hidden="true"><use href="#obj-log" x="-78" y="-25" width="156" height="50"/></svg><svg class="sq" viewBox="-16 -20 32 40" style="height:50px" aria-hidden="true"><use href="#obj-clip" x="-10" y="-19" width="20" height="38"/></svg></div>
+          <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="-80 -52 160 104" aria-hidden="true"><use href="#fobj-log" x="-76" y="-33" width="152" height="66"/></svg><svg class="sq" viewBox="-16 -21 32 42" style="height:50px" aria-hidden="true"><use href="#fobj-clip" x="-8.5" y="-20" width="17" height="40"/></svg></div>
           <p class="eyebrow">물놀이장 · 뜨고 가라앉기</p><h2>둥둥 퐁당</h2>
           <p class="lead">통나무, 수박, 동전, 클립…<br>물에 넣으면 무엇이 뜨고 무엇이 가라앉을까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
