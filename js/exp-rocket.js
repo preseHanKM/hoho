@@ -106,7 +106,7 @@
         g.innerHTML = s;
       }
       function nozzle() { return st.phase === 'play' ? -1 : TESTS[st.test].dir; }
-      function place(x, size, lift, fill) { $('#rkBalloon').innerHTML = `<g transform="translate(${x.toFixed(1)} ${(SY - (lift || 0)).toFixed(1)})">${balloonSVG(size, nozzle(), fill)}</g>`; }
+      function place(x, size, lift, fill) { HH.morph($('#rkBalloon'), `<g transform="translate(${x.toFixed(1)} ${(SY - (lift || 0)).toFixed(1)})">${balloonSVG(size, nozzle(), fill)}</g>`); }
       /* the pump stands on the grass beside the start while the balloon is being filled */
       function pump(show) {
         const h = 92, w = h * PUMP.w / PUMP.h, x = startX() - (st.phase === 'play' ? 30 : 120);

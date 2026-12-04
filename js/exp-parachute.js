@@ -142,7 +142,7 @@
       function setSpeed(v) { $('#spdPtr').setAttribute('y', ptrY(v).toFixed(1)); }
       function drawIdle() {
         const c = current();
-        $('#pcBody').innerHTML = `<g transform="translate(${DX} ${Y0})">${rig(c.A, c.m)}</g>`;
+        HH.morph($('#pcBody'), `<g transform="translate(${DX} ${Y0})">${rig(c.A, c.m)}</g>`);
         handAt(0); $('#swTxt').textContent = '초시계 0초'; setSpeed(0);
       }
       function drop() {
@@ -157,8 +157,8 @@
           const sway = chute ? Math.sin(t * 2.6) * 6 * Math.min(1, t) : 0, rot = chute ? Math.sin(t * 2.6) * 4 : t * 300;
           const yy = Math.min(y, LAND);
           // a parachute swings about its basket; a bare egg tumbles about its middle
-          $('#pcBody').innerHTML = chute ? `<g transform="translate(${(DX + sway).toFixed(1)} ${yy.toFixed(1)}) rotate(${rot.toFixed(1)})">${rig(c.A, c.m)}</g>`
-            : `<g transform="translate(${DX} ${(yy - EGG_H / 2).toFixed(1)}) rotate(${rot.toFixed(1)}) translate(0 ${EGG_H / 2})">${rig(c.A, c.m)}</g>`;
+          HH.morph($('#pcBody'), chute ? `<g transform="translate(${(DX + sway).toFixed(1)} ${yy.toFixed(1)}) rotate(${rot.toFixed(1)})">${rig(c.A, c.m)}</g>`
+            : `<g transform="translate(${DX} ${(yy - EGG_H / 2).toFixed(1)}) rotate(${rot.toFixed(1)}) translate(0 ${EGG_H / 2})">${rig(c.A, c.m)}</g>`);
           handAt(t); $('#swTxt').textContent = `초시계 ${Math.floor(t)}초`;
           setSpeed(v);
           if (y < LAND) requestAnimationFrame(f); else landed(t, v, c);
@@ -175,7 +175,7 @@
           (function pop(n) {
             if (!alive()) return;
             const k = Math.min(1, (n - t0) / 320), sy = 1.25 - .25 * (1 - Math.pow(1 - k, 3)) - .1 * Math.sin(k * Math.PI);
-            $('#pcBody').innerHTML = `<g transform="translate(${DX} ${LAND + 8}) scale(${(2 - sy).toFixed(3)} ${sy.toFixed(3)})">${crash(150)}</g>`;
+            HH.morph($('#pcBody'), `<g transform="translate(${DX} ${LAND + 8}) scale(${(2 - sy).toFixed(3)} ${sy.toFixed(3)})">${crash(150)}</g>`);
             if (k < 1) requestAnimationFrame(pop);
           })(t0);
         } else if (safe && c.A >= 2.5) {
@@ -184,7 +184,7 @@
           (function pop(n) {
             if (!alive()) return;
             const k = Math.min(1, (n - t0) / 320), sy = 1.12 - .12 * (1 - Math.pow(1 - k, 3)) - .06 * Math.sin(k * Math.PI);
-            $('#pcBody').innerHTML = `<g transform="translate(${DX} ${LAND + 2}) scale(${(2 - sy).toFixed(3)} ${sy.toFixed(3)})">${land}</g>`;
+            HH.morph($('#pcBody'), `<g transform="translate(${DX} ${LAND + 2}) scale(${(2 - sy).toFixed(3)} ${sy.toFixed(3)})">${land}</g>`);
             if (k < 1) requestAnimationFrame(pop);
           })(t0);
         } else if (c.A >= .5) {
@@ -193,10 +193,10 @@
           (function sink(n) {
             if (!alive()) return;
             const k = Math.min(1, (n - t0) / 750), p = 1 - Math.pow(1 - k, 2);
-            $('#pcBody').innerHTML = `<g transform="translate(${DX} ${LAND})">${chute(c.A, safe ? c.m : 0, p)}</g>` + brokenEgg;
+            HH.morph($('#pcBody'), `<g transform="translate(${DX} ${LAND})">${chute(c.A, safe ? c.m : 0, p)}</g>` + brokenEgg);
             if (k < 1) requestAnimationFrame(sink);
           })(t0);
-        } else $('#pcBody').innerHTML = brokenEgg;
+        } else HH.morph($('#pcBody'), brokenEgg);
         if (safe) HH.stars($('#pcFx'), DX, LAND - 30);
         if (st.phase === 'test') {
           st.results[st.test] = { secs, safe };

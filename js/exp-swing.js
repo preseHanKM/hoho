@@ -44,20 +44,25 @@
      hole and squashed to the right length (so the picture is never rebuilt), plus the seat's perspective transform */
   function pose(px, L, th) {
     const p = proj(L, th), D = disp(L), y = PY.toFixed(1);
+    /* the rope picture is only turned, never stretched (stretching made its twists, and so the rope, look thinner or
+       fatter as the seat came near or went away); it is drawn a little long and cut off at the seat hole (d) instead */
     const rope1 = ax => {
       const bx = px + (ax - px) * p.k, dx = bx - ax, dy = p.y - PY, d = Math.hypot(dx, dy), ang = -Math.atan2(dx, dy) * 180 / Math.PI;
-      return [`rotate(${ang.toFixed(2)} ${ax} ${y}) translate(0 ${y}) scale(1 ${(d / D).toFixed(4)}) translate(0 ${-y})`, D / d];
+      return [`rotate(${ang.toFixed(2)} ${ax} ${y})`, d];
     };
-    /* the colour mark sits inside the stretched rope; undo the stretch on it so it keeps its thickness */
-    const ym = (PY + D * .5).toFixed(1), unstretch = s => `translate(0 ${ym}) scale(1 ${s.toFixed(4)}) translate(0 ${-ym})`;
-    const [L1, sL] = rope1(px - H), [R1, sR] = rope1(px + H);
-    return { L: L1, R: R1, mL: unstretch(sL), mR: unstretch(sR), seat: `translate(${px} ${p.y.toFixed(1)}) scale(${p.k.toFixed(3)}) translate(${-px} ${(-(PY + D)).toFixed(1)})`, back: th < 0 };
+    /* the colour mark stays halfway down the rope as its length changes */
+    const mid = d => `translate(0 ${((d - D) * .5).toFixed(1)})`;
+    const [L1, dL] = rope1(px - H), [R1, dR] = rope1(px + H);
+    return { L: L1, R: R1, dL, dR, mL: mid(dL), mR: mid(dR), seat: `translate(${px} ${p.y.toFixed(1)}) scale(${p.k.toFixed(3)}) translate(${-px} ${(-(PY + D)).toFixed(1)})`, back: th < 0 };
   }
   /* depth order: swinging away (th < 0) the rider is behind the bar, so a strip of the bar and the rings are shown on top;
      swinging toward us the rider is in front, so its face and ears cover the bar and the rings */
+  let swSeq = 0;
   function swingSVG(px, L, th, rider, color) {
     const q = pose(px, L, th), D = disp(L);
-    const ropeG = (ax, tf, cls, mtf) => `<g class="${cls}" transform="${tf}">${rope(ax, D)}${color && mtf ? `<path class="m" transform="${mtf}" d="M${ax - 6} ${(PY + D * .5).toFixed(1)} h12" stroke="${color}" stroke-width="5" stroke-linecap="round"/>` : ''}</g>`;
+    const uid = ++swSeq, cid = side => `swLen${uid}${side}`;   // every drawn swing (stage or small picture) gets its own clip names
+    const lenClip = (side, d) => `<clipPath id="${cid(side)}"><rect class="len${side}" x="-2000" y="${(PY - 40).toFixed(1)}" width="6000" height="${(d + 40).toFixed(1)}"/></clipPath>`;
+    const ropeG = (ax, tf, cls, mtf) => `<g class="${cls}" transform="${tf}"><g clip-path="url(#${cid(ax < px ? 'L' : 'R')})">${rope(ax, D * 1.06)}</g>${color && mtf ? `<path class="m" transform="${mtf}" d="M${ax - 6} ${(PY + D * .5).toFixed(1)} h12" stroke="${color}" stroke-width="5" stroke-linecap="round"/>` : ''}</g>`;
     // the clamp wraps the whole bar (bar picture rows 85–158 = y 50.8–94.5), so the rope always comes out below the bar
     const ring = x => `<rect x="${x - 8}" y="${(PY - 15).toFixed(1)}" width="16" height="${(BAR_BOT + 3 - (PY - 15)).toFixed(1)}" rx="6" fill="#f6c51e" stroke="#d99a0b" stroke-width="1.2"/>`;
     /* the rider pictures hold their own short, thin rope pieces that move with the seat, so the real swing ropes are drawn
@@ -66,12 +71,12 @@
       const x0 = px - rp.cx * rp.k, y0 = PY + D + 4 - rp.base * rp.k;
       return `<svg x="${(x0 + cx * rp.k).toFixed(1)}" y="${(y0 + cy * rp.k).toFixed(1)}" width="${(cw * rp.k).toFixed(1)}" height="${(ch * rp.k).toFixed(1)}" viewBox="${cx} ${cy} ${cw} ${ch}"><image href="${rp.src}" width="1205" height="1306"/></svg>`;
     }).join('');
-    const hid = `swHead${Math.round(px)}`, x0 = px - rp.cx * rp.k, y0 = PY + D + 4 - rp.base * rp.k;
+    const hid = `swHead${uid}`, x0 = px - rp.cx * rp.k, y0 = PY + D + 4 - rp.base * rp.k;
     const head = rp.head ? `<svg x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(1205 * rp.k).toFixed(1)}" height="${(1306 * rp.k).toFixed(1)}" viewBox="0 0 1205 1306"><clipPath id="${hid}"><polygon points="${rp.head}"/></clipPath><image href="${rp.src}" width="1205" height="1306" clip-path="url(#${hid})"/></svg>` : '';
     const clip =`<clipPath id="swRopeClip"><rect x="-2000" y="${(BAR_BOT + 2).toFixed(1)}" width="6000" height="3000"/></clipPath>`;
     const bx = px - 90, bw = 180, by = 44, bh = 58;
     const bar = `<svg x="${bx}" y="${by}" width="${bw}" height="${bh}" viewBox="${((bx - FX) / FK).toFixed(1)} ${(by / FK).toFixed(1)} ${(bw / FK).toFixed(1)} ${(bh / FK).toFixed(1)}" preserveAspectRatio="none"><image href="img/swing-frame.webp" width="1672" height="941"/></svg>`;
-    return `<g class="swing">${clip}${ropeG(px - H, q.L, 'rL')}${ropeG(px + H, q.R, 'rR')}
+    return `<g class="swing">${clip}${lenClip('L', q.dL)}${lenClip('R', q.dR)}${ropeG(px - H, q.L, 'rL')}${ropeG(px + H, q.R, 'rR')}
       <g class="ringsB" ${q.back ? 'visibility="hidden"' : ''}>${ring(px - H)}${ring(px + H)}</g>
       <g class="seat" transform="${q.seat}">
         <image href="img/swing-seat.webp" x="${(px - 70 * SK).toFixed(1)}" y="${(PY + D - 15 * SK).toFixed(1)}" width="${(140 * SK).toFixed(1)}" height="${(46.7 * SK).toFixed(1)}"/>
@@ -84,6 +89,7 @@
   function poseSwing(g, px, L, th) {
     const q = pose(px, L, th);
     g.querySelector('.rL').setAttribute('transform', q.L); g.querySelector('.rR').setAttribute('transform', q.R);
+    g.querySelector('.lenL').setAttribute('height', (q.dL + 40).toFixed(1)); g.querySelector('.lenR').setAttribute('height', (q.dR + 40).toFixed(1));
     const mL = g.querySelector('.rLt .m'), mR = g.querySelector('.rRt .m'); if (mL) mL.setAttribute('transform', q.mL); if (mR) mR.setAttribute('transform', q.mR);
     g.querySelector('.hands').setAttribute('transform', q.seat);
     const tL = g.querySelector('.rLt'), tR = g.querySelector('.rRt'); if (tL) tL.setAttribute('transform', q.L); if (tR) tR.setAttribute('transform', q.R);

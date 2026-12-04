@@ -290,6 +290,36 @@ window.HH = (function () {
     setTimeout(() => { next(); next(); }, 1200);   // two at a time, after the page has settled
   }
 
+  /* redraw an svg group for the next animation frame without throwing its pictures away: when the new drawing has the
+     same pieces, only their positions and sizes are changed. Rebuilding with innerHTML made every <image> start over,
+     and a fresh svg <image> can stay blank for a frame, so the egg or the balloon blinked out at each change.
+     When the pieces really change (the parachute lands, the balloon shrinks to its next picture), the old drawing stays
+     on screen until the new pictures have loaded, so there is never an empty frame. */
+  function patch(a, b) {
+    const ac = [...a.childNodes].filter(n => !(n.nodeType === 1 && n.hasAttribute('data-leaving'))), bc = [...b.childNodes];
+    if (ac.length !== bc.length || ac.some((n, i) => n.nodeName !== bc[i].nodeName || (n.nodeName === 'image' && n.getAttribute('href') !== bc[i].getAttribute('href')))) {
+      const imgs = bc.flatMap(n => n.nodeType === 1 ? (n.nodeName === 'image' ? [n] : [...n.querySelectorAll('image')]) : []);
+      const old = ac.filter(n => n.nodeType === 1);
+      ac.filter(n => n.nodeType !== 1).forEach(n => n.remove());
+      bc.forEach(n => a.appendChild(n));
+      if (!imgs.length || !old.length) { old.forEach(n => n.remove()); return; }
+      old.forEach(n => n.setAttribute('data-leaving', ''));
+      let left = imgs.length; const done = () => { if (--left <= 0) old.forEach(n => n.remove()); };
+      imgs.forEach(im => { im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); });
+      setTimeout(() => old.forEach(n => n.remove()), 300);
+      return;
+    }
+    ac.forEach((n, i) => {
+      const m = bc[i];
+      if (n.nodeType === 3) { if (n.data !== m.data) n.data = m.data; return; }
+      if (n.nodeType !== 1) return;
+      for (const at of [...n.attributes]) if (!m.hasAttribute(at.name)) n.removeAttribute(at.name);
+      for (const at of [...m.attributes]) if (n.getAttribute(at.name) !== at.value) n.setAttribute(at.name, at.value);
+      patch(n, m);
+    });
+  }
+  function morph(el, html) { const t = document.createElementNS(NS, 'svg'); t.innerHTML = html; patch(el, t); }
+
   /* router: #map, #cards, or an experiment id */
   let current = null, curId = null;
   function route() {
@@ -313,5 +343,5 @@ window.HH = (function () {
   }
   function start() { window.addEventListener('hashchange', route); updateCount(); route(); }
 
-  return { NS, el, rng, josa, OWL_SVG, SQ_SVG, ZONES, CATALOG, TOTAL_EXPS, zoneOf, register, view, exps, hasCard, addCard, clearAll, expCards, expDone, doneCount, ui, talk, dcard, expShell, setSteps, playTry, tree, stars, start };
+  return { NS, morph, el, rng, josa, OWL_SVG, SQ_SVG, ZONES, CATALOG, TOTAL_EXPS, zoneOf, register, view, exps, hasCard, addCard, clearAll, expCards, expDone, doneCount, ui, talk, dcard, expShell, setSteps, playTry, tree, stars, start };
 })();
