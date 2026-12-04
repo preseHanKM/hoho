@@ -31,9 +31,13 @@
     return out;
   }
 
-  /* style pictures (img/plane-pick-*.webp, about 428×158) for the buttons and the prediction cards */
+  /* style pictures for the buttons and the prediction cards: field strip (img/plane-tilebg.webp) + the plane cut-out */
   function mini(type) {
-    return `<svg viewBox="0 0 428 158" aria-hidden="true"><image href="img/plane-pick-${type}.webp?v=2" width="428" height="158" preserveAspectRatio="xMidYMid slice"/></svg>`;
+    /* field background stretches to any box shape (fillTile); the whole plane sits in the middle, never cut off */
+    const sz = { ball: [126, 110], dart: [340, 48], mid: [320, 95], wide: [257, 120] }[type] || [300, 90];
+    const [w, h] = sz;
+    return `<svg viewBox="0 0 428 158" aria-hidden="true"><image href="img/plane-tilebg.webp?v=1" x="0" y="0" width="428" height="158" preserveAspectRatio="xMidYMid slice"/>`
+      + `<image href="img/plane-fly-${type}.webp?v=2" x="${214 - w / 2}" y="${79 - h / 2}" width="${w}" height="${h}"/></svg>`;
   }
   function art1() {
     return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#dcebef"/><rect y="80" width="160" height="16" fill="#a9c98a"/>
