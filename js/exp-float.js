@@ -1,7 +1,12 @@
 /* 물놀이장 · 둥둥 퐁당 */
 (function () {
   const { el, rng, josa } = HH;
-  const X0 = 200, X1 = 800, TOP = 180, S = 250, FLOOR = 448;
+  const X0 = 200, X1 = 800, TOP = 180, S = 250, FLOOR = 461;
+  /* background: the clay-boat pool-side picture (clay-scene.webp, 1004×768), scaled ×1.123 so its tank water
+     (x 345–872, surface y 362, floor y 550) sits exactly on this tank; everything else is shifted right by DX to match,
+     and the stage view is zoomed in (VB) so the tank is drawn large */
+  const DX = 56, KB = 592 / 527, VB = { x: 60, y: 70, w: 880, h: 493 };
+  const bgVB = `${((VB.x + 127.5) / KB).toFixed(1)} ${((VB.y + 156.6) / KB).toFixed(1)} ${(VB.w / KB).toFixed(1)} ${(VB.h / KB).toFixed(1)}`;
   const OBJ = {
     log: { name: '통나무', size: '아주 커요', w: 156, h: 50, float: true, f: .55, lane: 330, stuff: '나무' },
     coin: { name: '동전', size: '아주 작아요', w: 28, h: 28, float: false, vt: 95, flutter: true, lane: 560, stuff: '쇠' },
@@ -45,42 +50,29 @@
       <path d="M78 42 l4 6 l4 -6" fill="none" stroke="#d9822b" stroke-width="1.6"/></svg>`;
   }
 
-  const STAGE = `<svg class="stage" viewBox="0 0 1000 560" role="img" aria-label="물놀이장 옆 유리 수조에 물건을 넣어 보는 장면">
-    <rect width="1000" height="560" fill="url(#skyE)"/>
-    <circle cx="860" cy="70" r="80" fill="url(#sunGlow)"/>
-    <g fill="#ffffff" stroke="#c8dae6" stroke-width=".8"><path d="M120 90 c0 -14 18 -20 28 -12 c6 -14 30 -14 36 2 c14 -4 24 8 18 18 c-2 4 -6 6 -12 6 h-62 c-10 0 -14 -8 -8 -14 Z" opacity=".9"/><path d="M540 60 c2 -12 18 -16 26 -8 c8 -12 28 -10 32 4 c12 0 18 12 10 18 h-62 c-8 0 -10 -10 -6 -14 Z" opacity=".85"/></g>
-    <path d="M0 270 C140 240 260 256 380 260 C520 264 640 232 780 240 C880 246 950 232 1000 236 L1000 320 L0 320 Z" fill="url(#hillG)" stroke="#9db695" stroke-width=".8"/>
-    <g id="flTrees"></g>
-    <rect y="306" width="1000" height="40" fill="#79b9dc"/>
-    <path d="M0 306 H1000" stroke="#e9f2f4" stroke-width="5"/>
-    <g id="laneRope"></g>
-    <path d="M0 316 q30 -3 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#fff" stroke-width=".8" opacity=".6"/>
-    <rect y="344" width="1000" height="216" fill="#d9e4e6"/>
-    <g id="tiles"></g>
-    <path d="M140 300 V250 M140 250 L100 262 L180 262 Z" fill="#d4574a" stroke="#8a2c22" stroke-width=".8"/>
-    <path d="M100 262 Q120 254 140 250 Q160 254 180 262" fill="#f7efe0" stroke="#8a2c22" stroke-width=".6" opacity=".9"/>
-    <!-- table -->
-    <rect x="180" y="470" width="640" height="14" rx="2" fill="url(#wood)" stroke="#6e4a2b" stroke-width=".9"/>
-    <rect x="200" y="484" width="12" height="62" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".8"/><rect x="788" y="484" width="12" height="62" fill="url(#woodD)" stroke="#5e3f22" stroke-width=".8"/>
-    <!-- tank back -->
-    <rect x="${X0}" y="${TOP}" width="${X1 - X0}" height="${470 - TOP}" fill="#eef6f8" fill-opacity=".93" stroke="#8fb3c2" stroke-width="1"/>
-    <rect x="${X0 + 4}" y="${FLOOR}" width="${X1 - X0 - 8}" height="${466 - FLOOR}" fill="#d8c8a0"/>
-    <g id="pebbles"></g>
+  /* the water surface: two wavy lines that keep rolling (CSS), drawn twice as wide as the tank and clipped to it */
+  function waveD(y, amp, len) { let d = `M${X0 - len} ${y}`; for (let x = X0 - len; x < X1 + len; x += len) d += ` q${len / 4} ${-amp} ${len / 2} 0 t${len / 2} 0`; return d; }
+  function waveBand(y, amp, len) { return waveD(y, amp, len) + ` V${y + 16} H${X0 - len} Z`; }
+  const STAGE = `<svg class="stage" viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" role="img" aria-label="수영장 옆 탁자 위 큰 유리 수조에 물건을 넣어 보는 장면">
+    <defs><clipPath id="flWaterClip"><rect x="${X0 + 4}" y="${S - 14}" width="${X1 - X0 - 8}" height="${FLOOR + 8 - S + 14}"/></clipPath></defs>
+    <svg x="${VB.x}" y="${VB.y}" width="${VB.w}" height="${VB.h}" viewBox="${bgVB}" preserveAspectRatio="none"><image href="img/clay-scene.webp" width="1004" height="768"/></svg>
+    <g transform="translate(${DX} 0)">
     <g id="objs"></g>
-    <rect id="water" x="${X0 + 4}" y="${S}" width="${X1 - X0 - 8}" height="${466 - S}" fill="url(#waterG)"/>
-    <rect id="saltTint" x="${X0 + 4}" y="${S}" width="${X1 - X0 - 8}" height="${466 - S}" fill="#ffffff" opacity="0"/>
-    <g id="under"></g>
-    <path d="M${X0 + 4} ${S} C300 ${S - 2} 360 ${S + 2} 460 ${S} S620 ${S - 2} ${X1 - 4} ${S}" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>
+    <!-- below the surface everything is seen through water -->
+    <rect x="${X0 + 4}" y="${S}" width="${X1 - X0 - 8}" height="${FLOOR + 6 - S}" fill="#4aaee0" opacity=".2"/>
+    <rect id="saltTint" x="${X0 + 4}" y="${S}" width="${X1 - X0 - 8}" height="${FLOOR + 6 - S}" fill="#ffffff" opacity="0"/>
+    <g clip-path="url(#flWaterClip)">
+      <g class="fl-ambient" id="flBubbles"></g>
+      <g id="under"></g>
+      <path class="fl-wave fl-wave-a" d="${waveBand(S, 5, 120)}" fill="#7cc8ee" opacity=".45"/>
+      <path class="fl-wave fl-wave-b" d="${waveD(S + 1, 3.5, 90)}" fill="none" stroke="#ffffff" stroke-width="2" opacity=".9"/>
+      <path class="fl-wave fl-wave-c" d="${waveD(S + 9, 2.5, 150)}" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".45"/>
+    </g>
     <g id="ripples"></g>
-    <!-- tank front -->
-    <rect x="${X0}" y="${TOP}" width="${X1 - X0}" height="${470 - TOP}" fill="none" stroke="#6f97a8" stroke-width="1.4"/>
-    <path d="M${X0} ${TOP} h10 M${X1} ${TOP} h-10 M${X0} 470 h10 M${X1} 470 h-10" stroke="#4f6f7c" stroke-width="4"/>
-    <path d="M${X0} ${TOP} v10 M${X1} ${TOP} v10 M${X0} 470 v-10 M${X1} 470 v-10" stroke="#4f6f7c" stroke-width="4"/>
-    <g fill="#ffffff" opacity=".28"><path d="M240 200 L262 200 L222 440 L200 440 Z"/><path d="M276 200 L284 200 L244 440 L236 440 Z"/><path d="M700 210 L712 210 L680 400 L668 400 Z"/></g>
-    <g font-size="13" font-family="Jua, sans-serif" fill="#4f6f7c">
-      <text x="${X1 + 12}" y="${S - 8}">물 위</text><path d="M${X1 + 4} ${S} h6" stroke="#4f6f7c"/>
-      <text x="${X1 + 12}" y="${(S + FLOOR) / 2 + 4}">물속</text>
-      <text x="${X1 + 12}" y="${FLOOR + 4}">바닥</text>
+    <g font-size="13" font-family="Jua, sans-serif" fill="#4f6f7c" stroke="#fff" stroke-width="3" paint-order="stroke">
+      <text x="${X1 + 32}" y="${S - 8}">물 위</text><path d="M${X1 + 26} ${S} h8" stroke="#4f6f7c"/>
+      <text x="${X1 + 32}" y="${(S + FLOOR) / 2 + 4}">물속</text>
+      <text x="${X1 + 32}" y="${FLOOR + 4}">바닥</text>
     </g>
     <g id="spoon" transform="translate(735 132)" opacity="0">
       <path d="M0 0 L60 -14" stroke="#9aa1a7" stroke-width="4" stroke-linecap="round"/>
@@ -88,6 +80,7 @@
       <g fill="#fff" stroke="#b9bfc4" stroke-width=".4"><rect x="-12" y="-3" width="4" height="4"/><rect x="-6" y="-5" width="4" height="4"/><rect x="0" y="-3" width="3.5" height="3.5"/></g>
     </g>
     <g id="fx"></g>
+    </g>
   </svg>`;
 
   const TEACHER = `
@@ -117,15 +110,13 @@
       fresh();
 
       /* scenery */
+      /* a few air bubbles always drift up from the bottom of the tank (CSS animation, each with its own pace) */
       (function () {
-        const R = rng(41);
-        const t = $('#flTrees'); [30, 90, 250, 330, 640, 720, 900, 970].forEach(x => HH.tree(t, x, 304, .75 + R() * .4));
-        const lr = $('#laneRope'); for (let x = 6; x < 1000; x += 16) el('ellipse', { cx: x, cy: 326, rx: 7, ry: 4, fill: (x / 16 | 0) % 2 ? '#d4574a' : '#f7efe0', stroke: '#8a2c22', 'stroke-width': .5 }, lr);
-        const tl = $('#tiles');
-        for (let y = 344; y < 560; y += 24) el('path', { d: `M0 ${y} H1000`, stroke: '#c3d2d5', 'stroke-width': .8 }, tl);
-        for (let x = 0; x < 1000; x += 40) el('path', { d: `M${x} 344 V560`, stroke: '#c3d2d5', 'stroke-width': .8 }, tl);
-        const pb = $('#pebbles');
-        for (let i = 0; i < 70; i++) el('ellipse', { cx: (X0 + 8 + R() * (X1 - X0 - 16)).toFixed(1), cy: (FLOOR + 3 + R() * 14).toFixed(1), rx: (1.5 + R() * 3).toFixed(1), ry: (1 + R() * 2).toFixed(1), fill: R() < .5 ? '#bfae86' : '#a99b78', stroke: '#8a7d5e', 'stroke-width': .4 }, pb);
+        const R = rng(41), g = $('#flBubbles');
+        for (let i = 0; i < 14; i++) {
+          const c = el('circle', { cx: (X0 + 30 + R() * (X1 - X0 - 60)).toFixed(1), cy: FLOOR - 4, r: (1.6 + R() * 2.6).toFixed(1), fill: '#eaf7fe', 'fill-opacity': .55, stroke: '#ffffff', 'stroke-width': .8 }, g);
+          c.style.animationDuration = (4 + R() * 4).toFixed(2) + 's'; c.style.animationDelay = (-R() * 8).toFixed(2) + 's';
+        }
       })();
 
       /* ---------- simulation ---------- */

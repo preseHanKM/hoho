@@ -29,7 +29,7 @@
     return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u };
   }
   /* each track's picture (600×453): a playground slide in the track's colour */
-  const trackPic = (k, vb) => `<svg viewBox="${vb || '0 30 600 400'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="img/${TRACKS[k].img}.webp" width="600" height="453"/></svg>`;
+  const trackPic = (k, vb) => `<svg viewBox="${vb || '0 0 600 453'}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="img/${TRACKS[k].img}.webp" width="600" height="453"/></svg>`;
   const TK = ['line', 'cyc', 'hill', 'loop'];
   const PANEL = { line: [20, 14], cyc: [510, 14], hill: [20, 290], loop: [510, 290] };
   const OX = 60, OY = 62;   // A inside each panel
@@ -248,7 +248,7 @@
       }
       function setPhase(p) { st.phase = p; HH.setSteps(root, p); if (p === 'play') drawBowls(null); else { drawPanels(st.raced); drawMarbles(0); } renderControls(); }
       function intro() {
-        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="20 90 860 560" style="height:120px;border-radius:12px" aria-hidden="true"><image href="img/race-intro.webp" width="900" height="679"/></svg></div>
+        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 900 679" style="height:130px;border-radius:12px" aria-hidden="true"><image href="img/race-intro.webp" width="900" height="679"/></svg></div>
           <p class="eyebrow">운동장 · 힘과 움직임</p><h2>어느 길이 가장 빠를까?</h2><p class="lead">출발점과 도착점이 똑같은 네 가지 길이 있어.<br>구슬을 동시에 굴리면 누가 먼저 도착할까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
       }

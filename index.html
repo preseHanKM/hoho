@@ -268,6 +268,9 @@ h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4v
 .ctrl-col .angles.tiles .ang>svg{position:absolute;left:0;top:0;right:0;bottom:30px;width:100%;height:calc(100% - 30px);max-width:none}
 .ctrl-col .angles.tiles .ang>span{position:absolute;left:0;right:0;bottom:0;height:30px;display:grid;place-items:center;white-space:nowrap;background:#fff;font-size:17px;border-top:1px solid var(--line)}
 .ctrl-col .angles.tiles .ang>span~span{display:none}
+svg[data-fit="whole"]{background:#fdf8ee}
+.ctrl-col .angles.tiles .ang{background:#fbf8f0}
+.ctrl-col .angles.tiles .ang>svg{padding:4px 6px 2px;box-sizing:border-box}
 .ctrl-col .angles.tiles .ang::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 .ctrl-col .angles.tiles .ang.on::after{box-shadow:inset 0 0 0 4px var(--c)}
 .ctrl-col .angles.tiles .ang .done{z-index:1;top:6px;right:8px;width:24px;height:24px;border-radius:50%;background:#fffdf6;display:grid;place-items:center;box-shadow:0 1px 3px rgba(59,50,38,.25)}
@@ -346,6 +349,16 @@ h1{font-size:clamp(20px,2.4vw,27px)}
 @media (prefers-reduced-motion:reduce){.crown,.crown-spark{animation:none}}
 .celebrate.fx-only{background:rgba(20,22,48,.35)}
 .celebrate.fx-only .cel-card{display:none}
+/* 둥둥 퐁당: rolling water surface and drifting bubbles */
+.fl-wave{animation:flWaveA 3.2s linear infinite}
+.fl-wave-b{animation:flWaveB 2.4s linear infinite}
+.fl-wave-c{animation:flWaveC 4.4s linear infinite reverse}
+@keyframes flWaveA{to{transform:translateX(120px)}}
+@keyframes flWaveB{to{transform:translateX(-90px)}}
+@keyframes flWaveC{to{transform:translateX(150px)}}
+.fl-ambient circle{animation:flRise 6s linear infinite}
+@keyframes flRise{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{transform:translate(4px,-100px)}85%{opacity:.9}100%{transform:translate(-3px,-205px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fl-wave,.fl-ambient circle{animation:none}}
 .cel-x{position:absolute;top:14px;right:16px;z-index:2;font-family:var(--display);font-size:17px;padding:8px 18px;border-radius:999px;border:2px solid #fff;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .cel-3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .3s}
 .cel-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -548,23 +561,23 @@ h1{font-size:clamp(20px,2.4vw,27px)}
   <main id="view"></main>
 </div>
 
-<script src="js/core.js?v=n45"></script>
+<script src="js/core.js?v=n57"></script>
 <script src="js/map.js?v=n53"></script>
 <script src="js/exp-balloon.js?v=n36"></script>
 <script src="js/exp-seesaw.js?v=n23"></script>
 <script src="js/exp-pulley.js?v=n23"></script>
-<script src="js/exp-float.js?v=n23"></script>
-<script src="js/exp-clayboat.js?v=n38"></script>
+<script src="js/exp-float.js?v=n59"></script>
+<script src="js/exp-clayboat.js?v=n57"></script>
 <script src="js/exp-magnet.js?v=n23"></script>
 <script src="js/exp-plane.js?v=n23"></script>
 <script src="js/exp-shadow.js?v=n23"></script>
 <script src="js/exp-xylophone.js?v=n23"></script>
 <script src="js/exp-parachute.js?v=n23"></script>
-<script src="js/exp-slide.js?v=n23"></script>
+<script src="js/exp-slide.js?v=n61"></script>
 <script src="js/exp-swing.js?v=n34"></script>
-<script src="js/exp-crane.js?v=n41"></script>
+<script src="js/exp-crane.js?v=n57"></script>
 <script src="js/exp-lever.js?v=n39"></script>
 <script src="js/exp-rocket.js?v=n23"></script>
 <script src="js/exp-cupphone.js?v=n23"></script>
-<script src="js/exp-race.js?v=n43"></script>
+<script src="js/exp-race.js?v=n57"></script>
 <script>HH.start();</script>

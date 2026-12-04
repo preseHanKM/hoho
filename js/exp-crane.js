@@ -39,7 +39,7 @@
       <path d="M${tx} 26 V60" stroke="#4f5459"/><rect x="${tx - 8}" y="60" width="16" height="12" fill="#c45f33" stroke="#7d2b23" stroke-width=".6"/></g></svg>`;
   }
   /* pictures from the crane image set (600×453) */
-  const pic = (name, vb) => `<svg viewBox="${vb || '0 20 600 413'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="img/${name}.webp" width="600" height="453"/></svg>`;
+  const pic = (name, vb) => `<svg viewBox="${vb || '0 0 600 453'}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="img/${name}.webp" width="600" height="453"/></svg>`;
   const art1 = () => `<svg viewBox="0 0 160 96" aria-hidden="true"><svg width="80" height="96" viewBox="150 40 340 408" preserveAspectRatio="xMidYMid slice"><image href="img/crane-pick-fine.webp" width="600" height="453"/></svg><svg x="80" width="80" height="96" viewBox="150 40 340 408" preserveAspectRatio="xMidYMid slice"><image href="img/crane-pick-tip.webp" width="600" height="453"/></svg>
     <line x1="80" y1="0" x2="80" y2="96" stroke="#fff" stroke-width="1.5"/>
     <text x="40" y="91" text-anchor="middle" font-size="9" font-family="Jua, sans-serif" fill="#3c5f30" stroke="#fff" stroke-width="2.5" paint-order="stroke">가까이 튼튼</text><text x="120" y="91" text-anchor="middle" font-size="9" font-family="Jua, sans-serif" fill="#9c4524" stroke="#fff" stroke-width="2.5" paint-order="stroke">멀리 기우뚱</text></svg>`;
@@ -162,7 +162,7 @@
       }
       function setPhase(p) { st.phase = p; HH.setSteps(root, p); idle(); renderControls(); }
       function intro() {
-        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="40 60 820 560" style="height:120px;border-radius:12px" aria-hidden="true"><image href="img/crane-intro.webp" width="900" height="679"/></svg></div>
+        ui.show(`<div class="ov-card center"><div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 900 679" style="height:130px;border-radius:12px" aria-hidden="true"><image href="img/crane-intro.webp" width="900" height="679"/></svg></div>
           <p class="eyebrow">공사장 · 도구의 힘</p><h2>기중기 기사</h2><p class="lead">커다란 타워 기중기로 벽돌을 옮겨 볼까?<br>짐을 어디에서 들어야 안전할까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
       }

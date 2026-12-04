@@ -60,7 +60,9 @@
   /* pictures from the clay image set */
   const pic = (name, vb, cls) => `<svg ${cls ? `class="${cls}"` : ''} viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="img/${name}.webp" width="600" height="452"/></svg>`;
   const CARD = { ball: 'clay-ball', plate: 'clay-plate', boat: 'clay-boat' };
-  const shapePic = (k, cls) => pic(CARD[k], '40 70 520 320', cls);
+  /* shape buttons: the whole clay picture, never cut off, on the picture's own cream colour */
+  const SHAPE_VB = { ball: '146 62 310 322', plate: '45 113 512 228', boat: '105 106 402 242' };   // each shape's own outline plus a small margin
+  const shapePic = (k, cls) => `<svg ${cls ? `class="${cls}"` : ''} data-fit="whole" viewBox="${SHAPE_VB[k]}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="img/${CARD[k]}.webp" width="600" height="452"/></svg>`;
   const art1 = () => `<svg viewBox="0 0 160 96" aria-hidden="true"><svg width="80" height="96" viewBox="40 60 300 360" preserveAspectRatio="xMidYMid slice"><image href="img/clay-pick-sink.webp" width="600" height="452"/></svg><svg x="80" width="80" height="96" viewBox="140 40 320 384" preserveAspectRatio="xMidYMid slice"><image href="img/clay-pick-boat.webp" width="600" height="452"/></svg><line x1="80" y1="0" x2="80" y2="96" stroke="#fff" stroke-width="1.5"/></svg>`;
   const art2 = () => miniScene([{ k: 'boat', x: 80, y: 52, s: .62, front: true, m: 12 }]);
 
@@ -227,7 +229,7 @@
 
       function intro() {
         ui.show(`<div class="ov-card center">
-          <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="80 200 860 500" style="height:120px;border-radius:12px" aria-hidden="true"><image href="img/clay-intro.webp" width="1004" height="768"/></svg></div>
+          <div class="chars">${HH.OWL_SVG}<svg class="sq" viewBox="0 0 1004 768" style="height:130px;border-radius:12px" aria-hidden="true"><image href="img/clay-intro.webp" width="1004" height="768"/></svg></div>
           <p class="eyebrow">물놀이장 · 뜨고 가라앉기</p><h2>찰흙 배 만들기</h2>
           <p class="lead">찰흙은 물에 넣으면 가라앉아.<br>모양을 바꾸면 물에 띄울 수 있을까?</p>
           <button type="button" class="btn primary" data-act="start">시작하기</button></div>`);
@@ -238,9 +240,9 @@
           ${HH.talk('owl', '찰흙 공은 물에 넣으면 <b>퐁당</b> 가라앉아. 똑같은 찰흙으로 <b>모양만 바꾸면</b> 어떻게 될까?')}
           ${HH.talk('squirrel', '찰흙은 무거우니까 어떤 모양이든 가라앉을 거야!')}
           <div class="picks">
-            <button type="button" class="pick" data-pick="sinkAll">${pic('clay-pick-sink', '40 60 520 360')}<span>모양을 바꿔도 퐁당</span></button>
-            <button type="button" class="pick" data-pick="flat">${pic('clay-pick-flat', '40 60 520 360')}<span>납작하게 펴면 둥둥</span></button>
-            <button type="button" class="pick" data-pick="boat">${pic('clay-pick-boat', '40 60 520 360')}<span>배 모양이면 둥둥</span></button>
+            <button type="button" class="pick" data-pick="sinkAll">${pic('clay-pick-sink', '0 0 600 452')}<span>모양을 바꿔도 퐁당</span></button>
+            <button type="button" class="pick" data-pick="flat">${pic('clay-pick-flat', '0 0 600 452')}<span>납작하게 펴면 둥둥</span></button>
+            <button type="button" class="pick" data-pick="boat">${pic('clay-pick-boat', '0 0 600 452')}<span>배 모양이면 둥둥</span></button>
           </div></div>`);
       }
       function discover() {

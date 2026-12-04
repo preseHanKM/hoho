@@ -202,7 +202,8 @@ window.HH = (function () {
       const angs = [...a.children].filter(b => b.classList.contains('ang'));
       const tiles = angs.length > 0 && angs.every(b => { const s = b.firstElementChild; return s && s.tagName.toLowerCase() === 'svg' && !s.getAttribute('style'); });
       a.classList.toggle('tiles', tiles); a.classList.toggle('icons', !tiles);
-      if (tiles) angs.forEach(b => b.firstElementChild.setAttribute('preserveAspectRatio', 'xMidYMid slice'));
+      // every picture is shown whole inside its tile (never cut off); any spare room is plain cream
+      if (tiles) angs.forEach(b => b.firstElementChild.setAttribute('preserveAspectRatio', 'xMidYMid meet'));
     });
     new MutationObserver(apply).observe(c, { childList: true }); apply();
   }

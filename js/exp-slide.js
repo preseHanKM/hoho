@@ -3,12 +3,18 @@
   const { el, josa } = HH;
   /* the stage is the picture itself at half size: 2000×714 → 1000×357 */
   const VW = 1000, VH = 357, G = 500, PAW = 50, X0 = 195, GY = 289, RIGHT = 975;
-  /* top edge of the pictured chute (measured from the images): slope, a short bend, then the long flat run */
-  const PATH = [[22, 208], [175, 285.5], [185, 288.4], [195, 289], [982, 289]];
+  /* top edge of the pictured chute: the slope, a smooth round bend (the pictures were bent to match, radius 400),
+     then the long flat run */
+  const PATH = (() => {
+    const s = (285.5 - 208) / (175 - 22), FY = 289, KX = 175 + (FY - 285.5) / s, R = 400, th = Math.atan(s), L = R * Math.tan(th / 2);
+    const p = [[22, 208]], cx = KX + L, cy = FY - R, a0 = Math.PI / 2 + th, n = 24;
+    for (let i = 0; i <= n; i++) { const a = a0 - th * i / n; p.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }   // from the slope's tangent point round to the flat
+    p.push([982, FY]); return p;
+  })();
   const SURF = {
-    ice: { name: '얼음', mu: .15, img: 'img/slide-ice.webp', edge: '#7fb4d6', fill: '#d3ecf7' },
-    wood: { name: '나무', mu: .28, img: 'img/slide-wood.webp', edge: '#8f6438', fill: '#c99c66' },
-    sand: { name: '모래', mu: .40, img: 'img/slide-sand.webp', edge: '#b8954f', fill: '#e3ca92' }
+    ice: { name: '얼음', mu: .15, img: 'img/slide-ice-curve.webp', edge: '#7fb4d6', fill: '#d3ecf7' },
+    wood: { name: '나무', mu: .28, img: 'img/slide-wood-curve.webp', edge: '#8f6438', fill: '#c99c66' },
+    sand: { name: '모래', mu: .37, img: 'img/slide-sand-curve.webp', edge: '#b8954f', fill: '#e3ca92' }
   };
   const SK = ['ice', 'wood', 'sand'];
   const STARTS = { top: { name: '꼭대기', k: .03 }, mid: { name: '중간', k: .36 }, low: { name: '아래쪽', k: .66 } };
@@ -17,7 +23,7 @@
   /* path helpers */
   const SEG = []; let LEN = 0;
   for (let i = 1; i < PATH.length; i++) { const [x1, y1] = PATH[i - 1], [x2, y2] = PATH[i], l = Math.hypot(x2 - x1, y2 - y1); SEG.push({ x1, y1, x2, y2, l, s0: LEN, ang: Math.atan2(y2 - y1, x2 - x1) }); LEN += l; }
-  const SLOPE = SEG[0].l + SEG[1].l + SEG[2].l;   // where the flat run begins (ruler 0)
+  const SLOPE = (() => { const g = SEG.find(q => q.x2 >= X0); return g.s0 + (X0 - g.x1) / (g.x2 - g.x1) * g.l; })();   // ruler 0: where the path passes x = X0
   function at(s) { const g = SEG.find(q => s <= q.s0 + q.l) || SEG[SEG.length - 1]; const k = Math.max(0, Math.min(1, (s - g.s0) / g.l)); return { x: g.x1 + (g.x2 - g.x1) * k, y: g.y1 + (g.y2 - g.y1) * k, ang: g.ang }; }
   function simulate(k, s0) {
     const mu = SURF[k].mu; let s = s0, v = 30; const dt = 1 / 240;
