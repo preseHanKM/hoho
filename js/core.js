@@ -270,6 +270,26 @@ window.HH = (function () {
     })(t0);
   }
 
+  /* load pictures ahead of time and keep them decoded in memory, so a picture swapped in mid-animation
+     (a deflating balloon, a landing parachute) shows at once instead of blinking out while it downloads */
+  const warmed = {};
+  function warm(src) {
+    if (warmed[src]) return warmed[src].p;
+    const im = new Image(); im.decoding = 'async'; im.src = 'img/' + src;
+    const p = (im.decode ? im.decode() : Promise.resolve()).catch(() => { });
+    warmed[src] = { im, p }; return p;
+  }
+  /* which pictures each experiment needs first (by name start); everything else follows quietly in the background */
+  const FIRST = { rocket: ['rk-'], parachute: ['pc-'], cupphone: ['cp-'], lever: ['lever-', 'worksite-bg', 'fulcrum', 'plank'], pulley: ['pulley-', 'worksite-bg'], crane: ['crane-', 'worksite-bg'], plane: ['plane-'], race: ['race-'], slide: ['slide-'], clayboat: ['clay-'], float: ['float-'], swing: ['swing-', 'rabbit-swing', 'elephant-swing', 'stopwatch', 'field'], seesaw: ['plank', 'fulcrum', 'rabbit', 'elephant', 'playground'], balloon: ['water-balloon', 'playground'] };
+  let bgStarted = false;
+  function preloadFor(id) {
+    const all = HH.ASSETS || [];
+    (FIRST[id] || []).forEach(pre => all.filter(n => n.startsWith(pre)).forEach(warm));
+    if (bgStarted) return; bgStarted = true;
+    let i = 0; const next = () => { while (i < all.length && warmed[all[i]]) i++; if (i < all.length) warm(all[i++]).then(() => setTimeout(next, 30)); };
+    setTimeout(() => { next(); next(); }, 1200);   // two at a time, after the page has settled
+  }
+
   /* router: #map, #cards, or an experiment id */
   let current = null, curId = null;
   function route() {
@@ -282,6 +302,7 @@ window.HH = (function () {
     window.scrollTo(0, 0);
     load(); updateCount();
     curId = exps[h] ? h : null;
+    preloadFor(curId);
     if (exps[h]) current = exps[h];
     else if (views[h]) current = views[h];
     else current = views.map;
